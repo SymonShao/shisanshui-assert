@@ -1,0 +1,126 @@
+{
+  "generatedAt": "2026-11-25T17:19:43.602Z",
+  "standalone": [
+    {
+      "id": "teahouse_bg",
+      "file": "standalone/teahouse_bg.webp",
+      "width": 1920,
+      "height": 1080,
+      "transparent": false,
+      "sizeKB": 262
+    },
+    {
+      "id": "poker_table",
+      "file": "standalone/poker_table.webp",
+      "width": 1828,
+      "height": 637,
+      "transparentRatio": 0.2349,
+      "transparent": true,
+      "sizeKB": 92
+    },
+    {
+      "id": "bottom_console",
+      "file": "standalone/bottom_console.webp",
+      "width": 1920,
+      "height": 195,
+      "transparentRatio": 0.1164,
+      "transparent": true,
+      "sizeKB": 27
+    },
+    {
+      "id": "modal_panel_frame",
+      "file": "standalone/modal_panel_frame.webp",
+      "width": 1160,
+      "height": 740,
+      "transparentRatio": 0.014,
+      "transparent": false,
+      "sizeKB": 11
+    },
+    {
+      "id": "char_ajie_sheet",
+      "file": "standalone/char_ajie_sheet.webp",
+      "frames": [
+        "ajie_normal",
+        "ajie_thinking",
+        "ajie_happy",
+        "ajie_surprised"
+      ],
+      "width": 1680,
+      "height": 520,
+      "transparentRatio": 0.5469,
+      "transparent": true,
+      "sizeKB": 122
+    },
+    {
+      "id": "char_sanfang_sheet",
+      "file": "standalone/char_sanfang_sheet.webp",
+      "frames": [
+        "sanfang_normal",
+        "sanfang_thinking",
+        "sanfang_happy",
+        "sanfang_surprised"
+      ],
+      "width": 1680,
+      "height": 520,
+      "transparentRatio": 0.4852,
+      "transparent": true,
+      "sizeKB": 131
+    },
+    {
+      "id": "char_laolin_sheet",
+      "file": "standalone/char_laolin_sheet.webp",
+      "frames": [
+        "laolin_normal",
+        "laolin_thinking",
+        "laolin_happy",
+        "laolin_surprised"
+      ],
+      "width": 1680,
+      "height": 520,
+      "transparentRatio": 0.5469,
+      "transparent": true,
+      "sizeKB": 115
+    },
+    {
+      "id": "char_hero_sheet",
+      "file": "standalone/char_hero_sheet.webp",
+      "frames": [
+        "hero_normal",
+        "hero_thinking",
+        "hero_happy",
+        "hero_surprised"
+      ],
+      "width": 1680,
+      "height": 520,
+      "transparentRatio": 0.5469,
+      "transparent": true,
+      "sizeKB": 112
+    }
+  ],
+  "atlases": [
+    {
+      "name": "cards_atlas",
+      "file": "atlas/cards_atlas.webp",
+      "width": 1956,
+      "height": 3324,
+      "frameCount": 108,
+      "sizeKB": 436
+    },
+    {
+      "name": "game_ui_atlas",
+      "file": "atlas/game_ui_atlas.webp",
+      "width": 1996,
+      "height": 868,
+      "frameCount": 45,
+      "sizeKB": 318
+    },
+    {
+      "name": "vfx_badges_atlas",
+      "file": "atlas/vfx_badges_atlas.webp",
+      "width": 1992,
+      "height": 452,
+      "frameCount": 29,
+      "sizeKB": 195
+    }
+  ]
+}

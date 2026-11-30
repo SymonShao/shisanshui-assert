@@ -1,0 +1,595 @@
+{
+  "frames": {
+    "vfx_win_burst": {
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 237,
+        "h": 237
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 12,
+        "w": 237,
+        "h": 237
+      },
+      "sourceSize": {
+        "w": 260,
+        "h": 260
+      }
+    },
+    "vfx_muzzle_flash": {
+      "frame": {
+        "x": 245,
+        "y": 4,
+        "w": 133,
+        "h": 134
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 3,
+        "w": 133,
+        "h": 134
+      },
+      "sourceSize": {
+        "w": 140,
+        "h": 140
+      }
+    },
+    "vfx_homerun_banner": {
+      "frame": {
+        "x": 382,
+        "y": 4,
+        "w": 558,
+        "h": 130
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 1,
+        "y": 0,
+        "w": 558,
+        "h": 130
+      },
+      "sourceSize": {
+        "w": 560,
+        "h": 130
+      }
+    },
+    "vfx_crosshair": {
+      "frame": {
+        "x": 944,
+        "y": 4,
+        "w": 111,
+        "h": 111
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 5,
+        "y": 5,
+        "w": 111,
+        "h": 111
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 120
+      }
+    },
+    "vfx_bullet_hole": {
+      "frame": {
+        "x": 1059,
+        "y": 4,
+        "w": 92,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 10,
+        "y": 11,
+        "w": 92,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 110,
+        "h": 110
+      }
+    },
+    "vfx_shoot_gun": {
+      "frame": {
+        "x": 1155,
+        "y": 4,
+        "w": 155,
+        "h": 79
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 21,
+        "y": 21,
+        "w": 155,
+        "h": 79
+      },
+      "sourceSize": {
+        "w": 190,
+        "h": 120
+      }
+    },
+    "special_couyise": {
+      "frame": {
+        "x": 1314,
+        "y": 4,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_liuduiban": {
+      "frame": {
+        "x": 1628,
+        "y": 4,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_qinglong": {
+      "frame": {
+        "x": 4,
+        "y": 245,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_quanda": {
+      "frame": {
+        "x": 318,
+        "y": 245,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_quanxiao": {
+      "frame": {
+        "x": 632,
+        "y": 245,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_sanfentianxia": {
+      "frame": {
+        "x": 946,
+        "y": 245,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_sanshunzi": {
+      "frame": {
+        "x": 1260,
+        "y": 245,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_santonghua": {
+      "frame": {
+        "x": 1574,
+        "y": 245,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_santonghuashun": {
+      "frame": {
+        "x": 4,
+        "y": 325,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_shierhuangzu": {
+      "frame": {
+        "x": 318,
+        "y": 325,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_sitaosantiao": {
+      "frame": {
+        "x": 632,
+        "y": 325,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_wuduisantiao": {
+      "frame": {
+        "x": 946,
+        "y": 325,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "special_yitiaolong": {
+      "frame": {
+        "x": 1260,
+        "y": 325,
+        "w": 310,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 310,
+        "h": 76
+      }
+    },
+    "vfx_spark_star": {
+      "frame": {
+        "x": 1574,
+        "y": 325,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "rank_flush": {
+      "frame": {
+        "x": 1642,
+        "y": 325,
+        "w": 170,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 170,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 50
+      }
+    },
+    "rank_fullhouse": {
+      "frame": {
+        "x": 1816,
+        "y": 325,
+        "w": 170,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 170,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 50
+      }
+    },
+    "rank_pair": {
+      "frame": {
+        "x": 4,
+        "y": 405,
+        "w": 170,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 170,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 50
+      }
+    },
+    "rank_quads": {
+      "frame": {
+        "x": 178,
+        "y": 405,
+        "w": 170,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 170,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 50
+      }
+    },
+    "rank_straight": {
+      "frame": {
+        "x": 352,
+        "y": 405,
+        "w": 170,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 170,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 50
+      }
+    },
+    "rank_straightflush": {
+      "frame": {
+        "x": 526,
+        "y": 405,
+        "w": 170,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 170,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 50
+      }
+    },
+    "rank_trips": {
+      "frame": {
+        "x": 700,
+        "y": 405,
+        "w": 170,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 170,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 50
+      }
+    },
+    "rank_twopair": {
+      "frame": {
+        "x": 874,
+        "y": 405,
+        "w": 170,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 170,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 50
+      }
+    },
+    "rank_wulong": {
+      "frame": {
+        "x": 1048,
+        "y": 405,
+        "w": 170,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": true,
+      "spriteSourceSize": {
+        "x": 3,
+        "y": 4,
+        "w": 170,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 50
+      }
+    }
+  },
+  "meta": {
+    "app": "shisanshui-asset-pipeline",
+    "version": "2.0",
+    "image": "vfx_badges_atlas.webp",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1992,
+      "h": 452
+    },
+    "scale": "1"
+  }
+}

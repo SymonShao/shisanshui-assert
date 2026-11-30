@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>福州十三水 · 闽江茶楼联机大厅 | WebSocket Multiplayer</title>
+  <style>
+    :root {
+      --gold-bright: #f7d788;
+      --gold-mid: #d4a650;
+      --gold-deep: #8c6422;
+      --ebony-bg: rgba(22, 13, 9, 0.94);
+      --emerald-accent: #1c7c5c;
+      --crimson-accent: #b82929;
+      --text-cream: #f5ead4;
+      --text-muted: #c4b293;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0d0704;
+      overflow: hidden;
+      touch-action: manipulation;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text-cream);
+      user-select: none;
+    }
+    input, select, button { font-family: inherit; }
+    input { user-select: text; }
+
+    /* =========================================================================
+       ROTATABLE TABLE STAGE (Auto-fits Desktop, Mobile Landscape & Mobile Portrait!)
+       ========================================================================= */
+    #table-viewport-stage {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 100vw;
+      height: 100vh;
+      transform: translate(-50%, -50%);
+      transform-origin: center center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 1;
+    }
+    #game-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      display: block;
+      box-shadow: 0 20px 70px rgba(0, 0, 0, 0.85);
+      touch-action: none;
+    }
+
+    /* =========================================================================
+       SPECTATOR TOP BANNER (Inside Table Stage)
+       ========================================================================= */
+    #spectator-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, rgba(24, 14, 9, 0.92), rgba(46, 28, 16, 0.94), rgba(24, 14, 9, 0.92));
+      border: 1.5px solid var(--gold-mid);
+      border-radius: 999px;
+      padding: 7px 18px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      z-index: 55;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.75);
+      white-space: nowrap;
+    }
+    #spectator-banner.visible {
+      display: flex;
+    }
+    #spectator-status-txt {
+      font-size: 14px;
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       FULLSCREEN TEAHOUSE VIEWS: AUTH (LOGIN/REGISTER) & MULTIPLAYER LOBBY
+       ========================================================================= */
+    .teahouse-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255, 175, 68, 0.14), rgba(10, 6, 4, 0.80)),
+        url('./assets/standalone/teahouse_login_bg.webp') center/cover no-repeat;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      overflow-y: auto;
+    }
+    .teahouse-screen.active {
+      display: flex;
+    }
+
+    /* ---------------- LOGIN & REGISTER CARD ---------------- */
+    .auth-card {
+      width: min(490px, 96vw);
+      max-height: 94dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(36, 21, 13, 0.95) 0%, rgba(18, 10, 7, 0.97) 100%);
+      border: 2px solid var(--gold-mid);
+      border-radius: 22px;
+      padding: 22px 26px 22px;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.92), inset 0 0 0 1px rgba(255, 228, 164, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      backdrop-filter: blur(10px);
+    }
+    .auth-emblem {
+      width: min(290px, 76%);
+      height: auto;
+      margin-top: -8px;
+      margin-bottom: 4px;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+    }
+    .auth-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      background: rgba(12, 7, 4, 0.75);
+      border: 1px solid rgba(212, 166, 80, 0.35);
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+    .auth-tab {
+      padding: 8px 0;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: linear-gradient(180deg, #ffe08a 0%, #e59b2d 100%);
+      color: #421e03;
+      font-weight: 700;
+    }
+    .auth-form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .gf-field label {
+      display: block;
+      font-size: 13px;
+      color: var(--gold-bright);
+      margin-bottom: 4px;
+    }
+    /* 16px font-size prevents iOS Safari auto-zoom on input focus! */
+    .gf-input, .gf-select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 166, 80, 0.42);
+      background: rgba(12, 7, 5, 0.88);
+      color: var(--text-cream);
+      font-size: 16px;
+      outline: none;
+    }
+    .gf-input:focus, .gf-select:focus {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(247, 215, 136, 0.2);
+    }
+    .avatar-picker {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .avatar-option {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 166, 80, 0.25);
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+    }
+    .avatar-option.selected {
+      border-color: var(--gold-bright);
+      background: rgba(247, 215, 136, 0.15);
+      box-shadow: 0 0 14px rgba(247, 215, 136, 0.28);
+    }
+    .avatar-option img { width: 48px; height: 48px; border-radius: 50%; }
+    .avatar-option span { font-size: 11px; color: var(--text-cream); }
+    .auth-error { min-height: 18px; font-size: 13px; color: #ff857a; text-align: center; }
+    .auth-actions { display: flex; flex-direction: column; gap: 10px; }
+    .gf-gold-cta {
+      width: 100%;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1px solid #fff2c6;
+      background: linear-gradient(180deg, #ffe28f 0%, #ea9d2c 100%);
+      color: #441f03;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 6px 22px rgba(234, 157, 44, 0.42);
+    }
+    .auth-secondary-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .gf-sub-cta {
+      padding: 10px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 166, 80, 0.48);
+      background: rgba(38, 22, 14, 0.9);
+      color: var(--gold-bright);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ---------------- MULTIPLAYER TEAHOUSE LOBBY ---------------- */
+    .lobby-shell {
+      width: min(1320px, 98vw);
+      height: min(860px, 94dvh);
+      background: linear-gradient(180deg, rgba(28, 16, 11, 0.93) 0%, rgba(15, 9, 6, 0.96) 100%);
+      border: 2px solid var(--gold-mid);
+      border-radius: 22px;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.92);
+      display: grid;
+      grid-template-rows: auto 1fr;
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+    .lobby-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: linear-gradient(90deg, rgba(58, 33, 19, 0.92), rgba(26, 15, 10, 0.92));
+      border-bottom: 1px solid rgba(212, 166, 80, 0.38);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .lobby-user-card { display: flex; align-items: center; gap: 10px; }
+    .lobby-user-card img { width: 48px; height: 48px; border-radius: 50%; cursor: pointer; }
+    .lobby-user-meta h3 {
+      font-size: 17px;
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lobby-coins { font-size: 13px; color: #ffe5a3; margin-top: 2px; }
+    .ws-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(18, 86, 58, 0.45);
+      border: 1px solid rgba(126, 242, 157, 0.5);
+      color: #98f5b4;
+    }
+    .ws-pill.offline {
+      background: rgba(138, 28, 28, 0.5);
+      border-color: rgba(255, 130, 120, 0.6);
+      color: #ffb0a8;
+    }
+    .lobby-main {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 18px;
+      padding: 18px 20px;
+      overflow: hidden;
+    }
+    .lobby-sidebar { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+    .lobby-panel-box {
+      background: rgba(255, 224, 162, 0.04);
+      border: 1px solid rgba(212, 166, 80, 0.3);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .lobby-panel-box h4 {
+      font-size: 15px;
+      color: var(--gold-bright);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .join-code-row { display: flex; gap: 8px; }
+    .join-code-input { flex: 1; letter-spacing: 3px; font-weight: 700; text-align: center; font-size: 17px; }
+    .lobby-chat-log {
+      height: 165px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .chat-line { background: rgba(0, 0, 0, 0.28); padding: 6px 10px; border-radius: 8px; line-height: 1.45; }
+    .chat-line strong { color: var(--gold-bright); }
+
+    .lobby-rooms-area { display: flex; flex-direction: column; overflow: hidden; min-height: 220px; }
+    .rooms-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .rooms-grid {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      grid-auto-rows: max-content;
+      gap: 12px;
+      padding-right: 4px;
+    }
+    .room-card {
+      background: linear-gradient(180deg, rgba(44, 26, 17, 0.88) 0%, rgba(24, 14, 9, 0.92) 100%);
+      border: 1px solid rgba(212, 166, 80, 0.42);
+      border-radius: 16px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      cursor: pointer;
+    }
+    .room-card:hover { border-color: var(--gold-bright); }
+    .room-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .room-title { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .room-code-badge {
+      font-family: Georgia, monospace;
+      font-size: 13px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: rgba(247, 215, 136, 0.14);
+      border: 1px solid rgba(247, 215, 136, 0.4);
+      color: #ffe59e;
+    }
+    .room-visual-row { display: flex; align-items: center; gap: 12px; }
+    .room-visual-row img.table-thumb { width: 88px; height: 50px; object-fit: contain; }
+    .room-meta-list { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .room-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(212, 166, 80, 0.18);
+      font-size: 13px;
+    }
+    .status-dot { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .status-dot.waiting { background: rgba(28, 124, 92, 0.4); color: #92f5bc; border: 1px solid rgba(146, 245, 188, 0.45); }
+    .status-dot.playing { background: rgba(184, 112, 28, 0.4); color: #ffd78a; border: 1px solid rgba(255, 215, 138, 0.45); }
+
+    /* ---------------- IN-ROOM WAITING OVERLAY (Inside Table Stage) ---------------- */
+    #room-waiting-panel {
+      position: absolute;
+      left: 50%;
+      top: 53%;
+      transform: translate(-50%, -50%);
+      width: min(820px, 94%);
+      max-height: 88%;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(28, 17, 11, 0.94), rgba(14, 9, 6, 0.97));
+      border: 2px solid var(--gold-mid);
+      border-radius: 20px;
+      padding: 16px 20px;
+      z-index: 45;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 22px 70px rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+    }
+    #room-waiting-panel.visible { display: flex; }
+    .waiting-seats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .waiting-seat-card {
+      background: rgba(255, 224, 160, 0.05);
+      border: 1px dashed rgba(212, 166, 80, 0.42);
+      border-radius: 14px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      text-align: center;
+      min-height: 132px;
+      justify-content: center;
+    }
+    .waiting-seats-grid.eight-seats { gap: 8px; }
+    .waiting-seats-grid.eight-seats .waiting-seat-card { min-height: 102px; padding: 6px 4px; gap: 3px; }
+    .waiting-seats-grid.eight-seats .waiting-seat-card img { width: 40px; height: 40px; }
+    .waiting-seat-card.occupied { border-style: solid; background: rgba(247, 215, 136, 0.08); }
+    .waiting-seat-card img { width: 52px; height: 52px; border-radius: 50%; }
+
+    /* ---------------- IN-GAME QUICK CHAT POPUP (Inside Table Stage) ---------------- */
+    #room-chat-popover {
+      position: absolute;
+      left: 20px;
+      bottom: 72px;
+      width: min(320px, 85%);
+      background: rgba(22, 13, 9, 0.96);
+      border: 1.5px solid var(--gold-mid);
+      border-radius: 16px;
+      padding: 12px;
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.8);
+    }
+    #room-chat-popover.open { display: flex; }
+    .quick-phrases { display: flex; flex-direction: column; gap: 5px; }
+    .quick-phrase-btn {
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 166, 80, 0.25);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-cream);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* ---------------- UNIVERSAL GUOFENG MODAL ---------------- */
+    .gf-modal-backdrop {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 100vw;
+      height: 100dvh;
+      transform: translate(-50%, -50%);
+      background: rgba(6, 4, 3, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+      padding: 12px;
+      box-sizing: border-box;
+    }
+    .gf-modal-backdrop.open { display: flex; }
+    .gf-modal-card {
+      width: min(920px, 94%);
+      max-width: 100%;
+      max-height: 90%;
+      margin: auto;
+      background: linear-gradient(180deg, rgba(40, 24, 16, 0.97) 0%, rgba(20, 12, 8, 0.98) 100%);
+      border: 2px solid var(--gold-mid);
+      border-radius: 18px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    .gf-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 20px;
+      background: linear-gradient(90deg, rgba(64, 36, 20, 0.9), rgba(34, 19, 11, 0.9));
+      border-bottom: 1px solid rgba(212, 166, 80, 0.4);
+    }
+    .gf-modal-title { font-size: 19px; font-weight: 700; color: var(--gold-bright); display: flex; align-items: center; gap: 8px; }
+    .gf-close-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid rgba(247, 215, 136, 0.5);
+      background: rgba(20, 11, 7, 0.8); color: var(--gold-bright); font-size: 20px; cursor: pointer;
+    }
+    .gf-modal-body { padding: 16px 20px; overflow-y: auto; overflow-x: auto; line-height: 1.6; font-size: 14px; }
+    .gf-modal-footer {
+      padding: 11px 20px;
+      border-top: 1px solid rgba(212, 166, 80, 0.28);
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(16, 9, 6, 0.9);
+    }
+    .gf-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--gold-mid);
+      background: rgba(45, 27, 16, 0.9);
+      color: var(--gold-bright);
+    }
+    .gf-btn.primary {
+      background: linear-gradient(180deg, #ffd97d 0%, #eca235 100%);
+      color: #462003;
+      border-color: #fff0be;
+      font-weight: 700;
+    }
+    .gf-btn.danger { background: rgba(145, 30, 28, 0.85); border-color: #f29d94; color: #ffe6e3; }
+
+    .settle-table { width: 100%; min-width: 560px; border-collapse: collapse; margin-top: 6px; }
+    .settle-table th, .settle-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(212, 166, 80, 0.2); }
+    .settle-table th { color: var(--gold-bright); font-size: 13px; background: rgba(255, 215, 130, 0.07); }
+    .water-pos { color: #7ef29d; font-weight: 700; font-size: 16px; }
+    .water-neg { color: #ff8278; font-weight: 700; font-size: 16px; }
+    .badge-tag {
+      display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px;
+      background: rgba(212, 166, 80, 0.18); border: 1px solid rgba(247, 215, 136, 0.45);
+      color: var(--gold-bright); margin-left: 4px;
+    }
+    .gallery-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .gallery-tab {
+      padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(212, 166, 80, 0.45);
+      background: rgba(30, 18, 12, 0.8); color: var(--text-muted); cursor: pointer; font-size: 13px;
+    }
+    .gallery-tab.active {
+      background: linear-gradient(180deg, #f6cf73, #d89228); color: #3d1c03; font-weight: 700; border-color: #ffeab5;
+    }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+    .gallery-item {
+      background-color: #16110e; border: 1px solid rgba(212, 166, 80, 0.3);
+      border-radius: 12px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .gallery-item.wide { grid-column: span 2; }
+    .gallery-item img { max-width: 100%; max-height: 150px; object-fit: contain; }
+    .gallery-caption { font-size: 12px; color: var(--text-muted); text-align: center; }
+    .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
+    .rule-box { background: rgba(255, 224, 160, 0.05); border: 1px solid rgba(212, 166, 80, 0.28); border-radius: 12px; padding: 12px 14px; }
+    .rule-box h4 { color: var(--gold-bright); margin-bottom: 5px; font-size: 15px; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 4px; border-bottom: 1px solid rgba(212, 166, 80, 0.2); }
+
+    /* =========================================================================
+       MOBILE PORTRAIT & LANDSCAPE RESPONSIVE ADAPTATIONS
+       ========================================================================= */
+    @media (max-width: 860px) {
+      .lobby-shell {
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+      }
+      .lobby-topbar { padding: 10px 14px; }
+      .lobby-topbar .gf-btn { padding: 7px 12px; font-size: 13px; }
+      .lobby-main {
+        display: flex;
+        flex-direction: column;
+        padding: 12px 14px;
+        gap: 14px;
+        overflow: visible;
+      }
+      .lobby-sidebar { overflow: visible; order: 2; }
+      .lobby-rooms-area { overflow: visible; order: 1; }
+      .rooms-grid { overflow: visible; grid-template-columns: 1fr; }
+      .lobby-chat-log { height: 120px; }
+      .gallery-item.wide { grid-column: span 1; }
+      .auth-card { padding: 18px 18px; }
+    }
+
+    /* Compact Landscape / Rotated-Portrait Phone adjustments for Table & Settlement Modal */
+    @media (max-height: 520px), (max-width: 520px) {
+      #room-waiting-panel {
+        padding: 10px 14px;
+        gap: 8px;
+        top: 51%;
+        width: min(680px, 94%);
+      }
+      .waiting-seat-card { min-height: 96px; padding: 5px 4px; }
+      .waiting-seat-card img { width: 38px; height: 38px; }
+      #spectator-banner { padding: 4px 12px; top: 6px; gap: 8px; }
+      #spectator-status-txt { font-size: 12px; }
+
+      .gf-modal-backdrop { padding: 8px 12px; }
+      .gf-modal-card {
+        width: min(760px, 92%);
+        max-height: 92%;
+        margin: auto;
+        border-radius: 14px;
+      }
+      .gf-modal-header { padding: 8px 14px; }
+      .gf-modal-title { font-size: 15px; }
+      .gf-close-btn { width: 28px; height: 28px; font-size: 17px; }
+      .gf-modal-body { padding: 8px 12px; font-size: 12px; line-height: 1.45; }
+      .gf-modal-footer { padding: 7px 14px; gap: 8px; }
+      .gf-modal-footer .gf-btn { padding: 6px 14px; font-size: 13px; }
+      .settle-table { min-width: 0; width: 100%; font-size: 12px; }
+      .settle-table th, .settle-table td { padding: 5px 6px; }
+      .water-pos, .water-neg { font-size: 13px; }
+      .badge-tag { font-size: 10px; padding: 1px 5px; }
+    }
+  </style>
+  <script type="module" crossorigin src="./assets/index-BvrojxmS.js"></script>
+</head>
+<body>
+  <!-- Rotatable 16:9 Table Stage -->
+  <div id="table-viewport-stage">
+    <div id="game-container"></div>
+
+    <!-- Spectator Mode Top Banner -->
+    <div id="spectator-banner">
+      <span id="spectator-status-txt">👁 观战模式 · 正在旁观牌局</span>
+      <button id="spec-sit-btn" class="gf-btn primary" style="padding:4px 12px;font-size:12px;">🪑 入座参战</button>
+      <button id="spec-leave-btn" class="gf-btn danger" style="padding:4px 12px;font-size:12px;">🚪 返回大厅</button>
+    </div>
+
+    <!-- In-Room Waiting & Seat Preparation Panel -->
+    <div id="room-waiting-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h3 id="wait-room-title" style="color:var(--gold-bright);font-size:18px;">三坊七巷·雅韵包厢</h3>
+          <div id="wait-room-sub" style="font-size:12px;color:var(--text-muted);margin-top:2px;">房号：553718 · 底注 1,000/水 · 共 10 局</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="wait-spectate-btn" class="gf-btn" style="padding:5px 12px;font-size:12px;">👁 切为观战</button>
+          <button id="wait-copy-code-btn" class="gf-btn" style="padding:5px 12px;font-size:12px;">📋 复制房号</button>
+          <button id="wait-leave-btn" class="gf-btn danger" style="padding:5px 12px;font-size:12px;">🚪 返回大厅</button>
+        </div>
+      </div>
+
+      <div id="waiting-seats-grid" class="waiting-seats-grid"></div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid rgba(212,166,80,0.25);flex-wrap:wrap;gap:8px;">
+        <div id="wait-hint-txt" style="font-size:12px;color:var(--text-muted);">准备进度：1 / 1 人已准备（≥2人且在座全员准备即可开局）</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="wait-add-bot-btn" class="gf-btn" style="padding:7px 14px;font-size:13px;">🤖 + 添加 AI</button>
+          <button id="wait-fill-bots-btn" class="gf-btn" style="padding:7px 14px;font-size:13px;">⚡ 一键补满AI</button>
+          <button id="wait-ready-btn" class="gf-btn" style="padding:7px 16px;font-size:13px;">✔ 准备</button>
+          <button id="wait-start-btn" class="gf-btn primary" style="padding:7px 18px;font-size:13px;">🔥 开始牌局</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Game Quick Chat Popover -->
+    <div id="room-chat-popover">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="color:var(--gold-bright);font-size:14px;">💬 牌桌快捷互动</strong>
+        <button id="room-chat-close" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;">×</button>
+      </div>
+      <div class="quick-phrases">
+        <button class="quick-phrase-btn" data-emote="happy" data-text="榕城茶香配好牌，这局稳了！">😄 榕城茶香配好牌，这局稳了！</button>
+        <button class="quick-phrase-btn" data-emote="thinking" data-text="容我细细排兵布阵，莫催莫催～">🤔 容我细细排兵布阵，莫催莫催～</button>
+        <button class="quick-phrase-btn" data-emote="happy" data-text="头墩三尖刀，准备打枪咯！">🔫 头墩三尖刀，准备打枪咯！</button>
+        <button class="quick-phrase-btn" data-emote="surprised" data-text="好家伙，这把牌太刺激了！">😮 好家伙，这把牌太刺激了！</button>
+      </div>
+      <form id="room-chat-form" style="display:flex;gap:6px;">
+        <input id="room-chat-input" class="gf-input" style="padding:7px 10px;font-size:16px;" type="text" maxlength="50" placeholder="输入聊天回车发送…" />
+        <button class="gf-btn primary" type="submit" style="padding:7px 14px;font-size:13px;">发送</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 1. USER LOGIN & REGISTRATION SCREEN -->
+  <section id="auth-screen" class="teahouse-screen">
+    <div class="auth-card">
+      <img src="assets/standalone/lobby_emblem.webp" alt="福州十三水茶楼" class="auth-emblem" />
+      <div class="auth-subtitle">闽江夜色 · 手机与电脑互通实时对战</div>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="auth-tab active" type="button">账号登录</button>
+        <button id="tab-register" class="auth-tab" type="button">新客注册</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div class="gf-field">
+          <label for="auth-username">茶楼账号</label>
+          <input id="auth-username" class="gf-input" type="text" placeholder="请输入 2~18 位账号名" autocomplete="username" />
+        </div>
+        <div class="gf-field">
+          <label for="auth-password">登录密码</label>
+          <input id="auth-password" class="gf-input" type="password" placeholder="请输入密码（至少4位）" autocomplete="current-password" />
+        </div>
+
+        <div id="register-extra-fields" style="display:none;flex-direction:column;gap:11px;">
+          <div class="gf-field">
+            <label for="auth-nickname">牌桌昵称</label>
+            <input id="auth-nickname" class="gf-input" type="text" placeholder="牌桌上展示的雅号（如：榕城剑客）" maxlength="12" />
+          </div>
+          <div class="gf-field">
+            <label>选择国风角色形象</label>
+            <div id="auth-avatar-picker" class="avatar-picker">
+              <div class="avatar-option selected" data-avatar="hero">
+                <img src="assets/avatars/avatar_hero.webp" alt="少侠" />
+                <span>闽江少侠</span>
+              </div>
+              <div class="avatar-option" data-avatar="sanfang">
+                <img src="assets/avatars/avatar_sanfang.webp" alt="三坊七巷" />
+                <span>三坊七巷</span>
+              </div>
+              <div class="avatar-option" data-avatar="ajie">
+                <img src="assets/avatars/avatar_ajie.webp" alt="榕城阿杰" />
+                <span>榕城阿杰</span>
+              </div>
+              <div class="avatar-option" data-avatar="laolin">
+                <img src="assets/avatars/avatar_laolin.webp" alt="马尾老林" />
+                <span>马尾老林</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="auth-error" class="auth-error"></div>
+
+        <div class="auth-actions">
+          <button id="auth-submit-btn" class="gf-gold-cta" type="submit">进入茶楼大厅</button>
+          <div class="auth-secondary-row">
+            <button id="auth-guest-btn" class="gf-sub-cta" type="button">⚡ 一键茶客登录</button>
+            <button id="auth-offline-btn" class="gf-sub-cta" type="button">🃏 单机练习速玩</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. MULTIPLAYER TEAHOUSE GAME LOBBY SCREEN -->
+  <section id="lobby-screen" class="teahouse-screen">
+    <div class="lobby-shell">
+      <header class="lobby-topbar">
+        <div class="lobby-user-card">
+          <img id="lobby-user-avatar" src="assets/avatars/avatar_hero.webp" alt="头像" title="点击修改昵称或切换形象" />
+          <div class="lobby-user-meta">
+            <h3>
+              <span id="lobby-user-nickname">茶客</span>
+              <span id="lobby-ws-pill" class="ws-pill">● 实时在线</span>
+            </h3>
+            <div class="lobby-coins">🪙 茶资：<strong id="lobby-user-coins">200,000</strong> &nbsp;|&nbsp; <span id="lobby-user-stats">0胜 / 0局</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="lobby-quick-match-btn" class="gf-btn primary">⚡ 快速匹配</button>
+          <button id="lobby-create-modal-btn" class="gf-btn primary">➕ 创建房间</button>
+          <button id="lobby-gallery-btn" class="gf-btn">🎨 素材库</button>
+          <button id="lobby-rules-btn" class="gf-btn">📜 规则</button>
+          <button id="lobby-logout-btn" class="gf-btn danger">退出</button>
+        </div>
+      </header>
+
+      <div class="lobby-main">
+        <aside class="lobby-sidebar">
+          <div class="lobby-panel-box">
+            <h4>🔑 输入房号入座 / 观战</h4>
+            <form id="join-by-code-form" class="join-code-row">
+              <input id="join-room-code-input" class="gf-input join-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="6位房号" />
+              <button class="gf-btn primary" type="submit">进入</button>
+            </form>
+          </div>
+
+          <div class="lobby-panel-box" style="flex:1;display:flex;flex-direction:column;">
+            <h4>🍵 茶楼实时茶话 (<span id="lobby-online-count">1</span>人在线)</h4>
+            <div id="lobby-chat-log" class="lobby-chat-log"></div>
+            <form id="lobby-chat-form" style="display:flex;gap:6px;margin-top:auto;">
+              <input id="lobby-chat-input" class="gf-input" style="padding:8px 12px;font-size:16px;" type="text" maxlength="80" placeholder="在茶楼吆喝一句邀牌友…" />
+              <button class="gf-btn" type="submit" style="padding:8px 14px;">发送</button>
+            </form>
+          </div>
+        </aside>
+
+        <main class="lobby-rooms-area">
+          <div class="rooms-header">
+            <h3 style="color:var(--gold-bright);font-size:18px;">🏮 闽江茶楼 · 实时雅间列表</h3>
+            <button id="lobby-refresh-btn" class="gf-btn" style="padding:6px 12px;font-size:12px;">🔄 刷新</button>
+          </div>
+          <div id="lobby-rooms-grid" class="rooms-grid"></div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <!-- Universal Guofeng Modal -->
+  <div id="gf-modal" class="gf-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="gf-modal-card">
+      <div class="gf-modal-header">
+        <div id="gf-modal-title" class="gf-modal-title">福州十三水</div>
+        <button id="gf-modal-close" class="gf-close-btn" title="关闭">×</button>
+      </div>
+      <div id="gf-modal-body" class="gf-modal-body"></div>
+      <div id="gf-modal-footer" class="gf-modal-footer"></div>
+    </div>
+  </div>
+
+</body>
+</html>

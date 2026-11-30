@@ -1,0 +1,2175 @@
+{
+  "frames": {
+    "card_club_10": {
+      "frame": {
+        "x": 4,
+        "y": 4,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_2": {
+      "frame": {
+        "x": 248,
+        "y": 4,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_3": {
+      "frame": {
+        "x": 492,
+        "y": 4,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_4": {
+      "frame": {
+        "x": 736,
+        "y": 4,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_5": {
+      "frame": {
+        "x": 980,
+        "y": 4,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_6": {
+      "frame": {
+        "x": 1224,
+        "y": 4,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_7": {
+      "frame": {
+        "x": 1468,
+        "y": 4,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_8": {
+      "frame": {
+        "x": 1712,
+        "y": 4,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_9": {
+      "frame": {
+        "x": 4,
+        "y": 344,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_A": {
+      "frame": {
+        "x": 248,
+        "y": 344,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_J": {
+      "frame": {
+        "x": 492,
+        "y": 344,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_K": {
+      "frame": {
+        "x": 736,
+        "y": 344,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_club_Q": {
+      "frame": {
+        "x": 980,
+        "y": 344,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_10": {
+      "frame": {
+        "x": 1224,
+        "y": 344,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_2": {
+      "frame": {
+        "x": 1468,
+        "y": 344,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_3": {
+      "frame": {
+        "x": 1712,
+        "y": 344,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_4": {
+      "frame": {
+        "x": 4,
+        "y": 684,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_5": {
+      "frame": {
+        "x": 248,
+        "y": 684,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_6": {
+      "frame": {
+        "x": 492,
+        "y": 684,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_7": {
+      "frame": {
+        "x": 736,
+        "y": 684,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_8": {
+      "frame": {
+        "x": 980,
+        "y": 684,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_9": {
+      "frame": {
+        "x": 1224,
+        "y": 684,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_A": {
+      "frame": {
+        "x": 1468,
+        "y": 684,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_J": {
+      "frame": {
+        "x": 1712,
+        "y": 684,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_K": {
+      "frame": {
+        "x": 4,
+        "y": 1024,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_diamond_Q": {
+      "frame": {
+        "x": 248,
+        "y": 1024,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_10": {
+      "frame": {
+        "x": 492,
+        "y": 1024,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_2": {
+      "frame": {
+        "x": 736,
+        "y": 1024,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_3": {
+      "frame": {
+        "x": 980,
+        "y": 1024,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_4": {
+      "frame": {
+        "x": 1224,
+        "y": 1024,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_5": {
+      "frame": {
+        "x": 1468,
+        "y": 1024,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_6": {
+      "frame": {
+        "x": 1712,
+        "y": 1024,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_7": {
+      "frame": {
+        "x": 4,
+        "y": 1364,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_8": {
+      "frame": {
+        "x": 248,
+        "y": 1364,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_9": {
+      "frame": {
+        "x": 492,
+        "y": 1364,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_A": {
+      "frame": {
+        "x": 736,
+        "y": 1364,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_J": {
+      "frame": {
+        "x": 980,
+        "y": 1364,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_K": {
+      "frame": {
+        "x": 1224,
+        "y": 1364,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_heart_Q": {
+      "frame": {
+        "x": 1468,
+        "y": 1364,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_joker_black": {
+      "frame": {
+        "x": 1712,
+        "y": 1364,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_joker_red": {
+      "frame": {
+        "x": 4,
+        "y": 1704,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_10": {
+      "frame": {
+        "x": 248,
+        "y": 1704,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_2": {
+      "frame": {
+        "x": 492,
+        "y": 1704,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_3": {
+      "frame": {
+        "x": 736,
+        "y": 1704,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_4": {
+      "frame": {
+        "x": 980,
+        "y": 1704,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_5": {
+      "frame": {
+        "x": 1224,
+        "y": 1704,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_6": {
+      "frame": {
+        "x": 1468,
+        "y": 1704,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_7": {
+      "frame": {
+        "x": 1712,
+        "y": 1704,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_8": {
+      "frame": {
+        "x": 4,
+        "y": 2044,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_9": {
+      "frame": {
+        "x": 248,
+        "y": 2044,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_A": {
+      "frame": {
+        "x": 492,
+        "y": 2044,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_J": {
+      "frame": {
+        "x": 736,
+        "y": 2044,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_K": {
+      "frame": {
+        "x": 980,
+        "y": 2044,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_spade_Q": {
+      "frame": {
+        "x": 1224,
+        "y": 2044,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_back": {
+      "frame": {
+        "x": 1468,
+        "y": 2044,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "card_back_gold": {
+      "frame": {
+        "x": 1712,
+        "y": 2044,
+        "w": 240,
+        "h": 336
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 240,
+        "h": 336
+      },
+      "sourceSize": {
+        "w": 240,
+        "h": 336
+      }
+    },
+    "slot_card_club_10": {
+      "frame": {
+        "x": 4,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_2": {
+      "frame": {
+        "x": 176,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_3": {
+      "frame": {
+        "x": 348,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_4": {
+      "frame": {
+        "x": 520,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_5": {
+      "frame": {
+        "x": 692,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_6": {
+      "frame": {
+        "x": 864,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_7": {
+      "frame": {
+        "x": 1036,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_8": {
+      "frame": {
+        "x": 1208,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_9": {
+      "frame": {
+        "x": 1380,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_A": {
+      "frame": {
+        "x": 1552,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_J": {
+      "frame": {
+        "x": 1724,
+        "y": 2384,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_K": {
+      "frame": {
+        "x": 4,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_club_Q": {
+      "frame": {
+        "x": 176,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_10": {
+      "frame": {
+        "x": 348,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_2": {
+      "frame": {
+        "x": 520,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_3": {
+      "frame": {
+        "x": 692,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_4": {
+      "frame": {
+        "x": 864,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_5": {
+      "frame": {
+        "x": 1036,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_6": {
+      "frame": {
+        "x": 1208,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_7": {
+      "frame": {
+        "x": 1380,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_8": {
+      "frame": {
+        "x": 1552,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_9": {
+      "frame": {
+        "x": 1724,
+        "y": 2572,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_A": {
+      "frame": {
+        "x": 4,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_J": {
+      "frame": {
+        "x": 176,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_K": {
+      "frame": {
+        "x": 348,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_diamond_Q": {
+      "frame": {
+        "x": 520,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_10": {
+      "frame": {
+        "x": 692,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_2": {
+      "frame": {
+        "x": 864,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_3": {
+      "frame": {
+        "x": 1036,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_4": {
+      "frame": {
+        "x": 1208,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_5": {
+      "frame": {
+        "x": 1380,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_6": {
+      "frame": {
+        "x": 1552,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_7": {
+      "frame": {
+        "x": 1724,
+        "y": 2760,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_8": {
+      "frame": {
+        "x": 4,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_9": {
+      "frame": {
+        "x": 176,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_A": {
+      "frame": {
+        "x": 348,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_J": {
+      "frame": {
+        "x": 520,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_K": {
+      "frame": {
+        "x": 692,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_heart_Q": {
+      "frame": {
+        "x": 864,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_10": {
+      "frame": {
+        "x": 1036,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_2": {
+      "frame": {
+        "x": 1208,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_3": {
+      "frame": {
+        "x": 1380,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_4": {
+      "frame": {
+        "x": 1552,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_5": {
+      "frame": {
+        "x": 1724,
+        "y": 2948,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_6": {
+      "frame": {
+        "x": 4,
+        "y": 3136,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_7": {
+      "frame": {
+        "x": 176,
+        "y": 3136,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_8": {
+      "frame": {
+        "x": 348,
+        "y": 3136,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_9": {
+      "frame": {
+        "x": 520,
+        "y": 3136,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_A": {
+      "frame": {
+        "x": 692,
+        "y": 3136,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_J": {
+      "frame": {
+        "x": 864,
+        "y": 3136,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_K": {
+      "frame": {
+        "x": 1036,
+        "y": 3136,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    },
+    "slot_card_spade_Q": {
+      "frame": {
+        "x": 1208,
+        "y": 3136,
+        "w": 168,
+        "h": 184
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 168,
+        "h": 184
+      },
+      "sourceSize": {
+        "w": 168,
+        "h": 184
+      }
+    }
+  },
+  "meta": {
+    "app": "shisanshui-asset-pipeline",
+    "version": "2.0",
+    "image": "cards_atlas.webp",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1956,
+      "h": 3324
+    },
+    "scale": "1"
+  }
+}

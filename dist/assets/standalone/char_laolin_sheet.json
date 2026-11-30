@@ -1,0 +1,111 @@
+{
+  "frames": {
+    "laolin_normal": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 520
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 520
+      },
+      "sourceSize": {
+        "w": 420,
+        "h": 520
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    "laolin_thinking": {
+      "frame": {
+        "x": 420,
+        "y": 0,
+        "w": 420,
+        "h": 520
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 520
+      },
+      "sourceSize": {
+        "w": 420,
+        "h": 520
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    "laolin_happy": {
+      "frame": {
+        "x": 840,
+        "y": 0,
+        "w": 420,
+        "h": 520
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 520
+      },
+      "sourceSize": {
+        "w": 420,
+        "h": 520
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    "laolin_surprised": {
+      "frame": {
+        "x": 1260,
+        "y": 0,
+        "w": 420,
+        "h": 520
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 420,
+        "h": 520
+      },
+      "sourceSize": {
+        "w": 420,
+        "h": 520
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 1
+      }
+    }
+  },
+  "meta": {
+    "app": "shisanshui-asset-pipeline",
+    "version": "2.0",
+    "image": "char_laolin_sheet.webp",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1680,
+      "h": 520
+    },
+    "scale": "1"
+  }
+}

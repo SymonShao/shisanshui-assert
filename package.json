@@ -1,0 +1,31 @@
+{
+  "name": "fuzhou-shisanshui-asset-pipeline",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate:cards": "node scripts/generate_cards.mjs",
+    "generate:ai": "node scripts/ai_generate_pipeline.mjs",
+    "process:assets": "node scripts/process_assets.mjs",
+    "build:atlas": "node scripts/build_atlas.mjs",
+    "pipeline": "npm run generate:cards && npm run process:assets && npm run build:atlas",
+    "server": "node server/index.mjs",
+    "dev:client": "vite --port 5173",
+    "dev": "node scripts/start_dev_all.mjs",
+    "build": "vite build",
+    "start": "npm run build && node server/index.mjs",
+    "verify": "node scripts/capture_and_compare.mjs",
+    "verify:multiplayer": "node scripts/verify_multiplayer_e2e.mjs"
+  },
+  "dependencies": {
+    "phaser": "^3.87.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "pixelmatch": "^6.0.0",
+    "playwright": "^1.49.0",
+    "pngjs": "^7.0.0",
+    "sharp": "^0.33.5",
+    "vite": "^6.0.0"
+  }
+}
