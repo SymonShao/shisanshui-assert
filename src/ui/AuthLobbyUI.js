@@ -500,6 +500,7 @@ export class AuthLobbyUI {
     }
     this.spectatorBanner.classList.add('visible');
     const specCnt = room.spectators?.length || 1;
+    const isBroke = (wsClient.user?.coins ?? 1) <= 0;
     const hasOpenSeat = room.phase !== 'arranging' && room.seats.some((s) => s === null);
     const phaseText =
       room.phase === 'arranging'
@@ -508,8 +509,10 @@ export class AuthLobbyUI {
         ? `第 ${room.roundCurrent}/${room.totalRounds} 局比牌结束`
         : '候场阶段';
 
-    document.getElementById('spectator-status-txt').textContent = `👁 观战模式 (${specCnt}人旁观) · ${phaseText}`;
-    document.getElementById('spec-sit-btn').style.display = hasOpenSeat ? 'inline-block' : 'none';
+    document.getElementById('spectator-status-txt').textContent = isBroke
+      ? `👁 观战模式 (${specCnt}人旁观 · 筹码已输光仅可观战) · ${phaseText}`
+      : `👁 观战模式 (${specCnt}人旁观) · ${phaseText}`;
+    document.getElementById('spec-sit-btn').style.display = hasOpenSeat && !isBroke ? 'inline-block' : 'none';
   }
 
   bindWsEvents() {
@@ -581,7 +584,10 @@ export class AuthLobbyUI {
       this.pendingShowdownPayload = null;
       this.waitingPanel.classList.remove('visible');
       this.spectatorBanner.classList.remove('visible');
-      if (user) this.renderUserHeader(user);
+      if (user) {
+        wsClient.user = user;
+        this.renderUserHeader(user);
+      }
       if (rooms) {
         this.rooms = rooms;
         this.renderRoomsGrid();
@@ -592,6 +598,23 @@ export class AuthLobbyUI {
         bodyHtml: `<p style="font-size:16px;">${this.escapeHtml(message || '您已被房主请出雅间')}</p>`,
         footerButtons: [{ label: '返回大厅', primary: true, onClick: () => this.overlay.close() }]
       });
+    });
+
+    wsClient.on('PLAYERS_MOVED_TO_SPECTATOR', ({ players }) => {
+      if (!Array.isArray(players) || players.length === 0) return;
+      const myId = wsClient.user?.id;
+      const meMoved = players.some((p) => p.userId === myId);
+      if (meMoved && wsClient.user) {
+        wsClient.user.coins = 0;
+        this.renderUserHeader(wsClient.user);
+        this.updateSpectatorBanner(this.currentRoom);
+        this.renderWaitingPanel(this.currentRoom);
+        soundFX.playErrorBuzz();
+        this.getScene()?.showCenterToast('💸 您的场上筹码已输光，不能继续参战，已自动转为观战！', '#FFB3A7');
+      } else {
+        const names = players.map((p) => `「${p.nickname}」`).join('、');
+        this.getScene()?.showCenterToast(`💸 ${names} 筹码已输光，自动转为观战！`, '#FFD580');
+      }
     });
 
     wsClient.on('DEAL_CARDS', (dealPayload) => {
@@ -790,6 +813,7 @@ export class AuthLobbyUI {
     const isHost = room.hostId === myId;
     const mySeat = room.seats.find((s) => s && s.userId === myId);
     const isSpectator = !mySeat;
+    const isBroke = (wsClient.user?.coins ?? 1) <= 0;
 
     document.getElementById('wait-spectate-btn').style.display = mySeat ? 'inline-block' : 'none';
 
@@ -804,7 +828,9 @@ export class AuthLobbyUI {
         if (!s) {
           let emptyAction = `<span style="font-size:11px;color:#8e7c62;">等待牌友加入…</span>`;
           if (isSpectator) {
-            emptyAction = `<button class="gf-btn primary wait-sit-here-btn" data-seat="${idx}" style="padding:4px 12px;font-size:12px;margin-top:4px;">🪑 点击坐下</button>`;
+            emptyAction = isBroke
+              ? `<span style="font-size:11px;color:#ff9e93;">💸 筹码已输光 · 仅可观战</span>`
+              : `<button class="gf-btn primary wait-sit-here-btn" data-seat="${idx}" style="padding:4px 12px;font-size:12px;margin-top:4px;">🪑 点击坐下</button>`;
           } else if (isHost) {
             emptyAction = `<button class="gf-btn wait-slot-bot-btn" data-seat="${idx}" style="padding:4px 10px;font-size:12px;margin-top:4px;">+ 邀AI陪练</button>`;
           }
@@ -870,7 +896,9 @@ export class AuthLobbyUI {
     const canStartNow = seatedCount >= 2 && agreedCount === seatedCount;
 
     hintTxt.innerHTML = isSpectator
-      ? `<span style="color:#9ef2b8;">👁 您当前在观战席（点击空位的「🪑 点击坐下」即可上桌参战）</span>`
+      ? isBroke
+        ? `<span style="color:#ffb3a7;">💸 您的场上筹码已输光，已自动转为观战（无法入座继续游戏，可旁观或返回大厅补给茶资）</span>`
+        : `<span style="color:#9ef2b8;">👁 您当前在观战席（点击空位的「🪑 点击坐下」即可上桌参战）</span>`
       : `准备进度：<strong style="color:${
           canStartNow ? '#8ef5b0' : '#ffd480'
         };">${agreedCount} / ${seatedCount} 人已准备</strong>（≥2人且在座全员准备即可开始）`;

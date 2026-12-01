@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
-const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const USERS_FILE = process.env.SHISANSHUI_USERS_FILE || path.join(DATA_DIR, 'users.json');
 
 const VALID_AVATARS = ['hero', 'sanfang', 'ajie', 'laolin'];
 

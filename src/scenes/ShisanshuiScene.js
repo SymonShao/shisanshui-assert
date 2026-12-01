@@ -741,6 +741,11 @@ export class ShisanshuiScene extends Phaser.Scene {
         id: posKey
       };
       const snap = payload.seatsSnapshot?.[sIdx];
+      if (snap && this.seatWidgets[posKey]) {
+        // Keep busted player's seat widget visible during the final round's showdown reveal & payout animation!
+        this.seatWidgets[posKey].container.setVisible(true).setAlpha(1);
+        this.seatWidgets[posKey].setIdentity(snap.avatarId || 'hero', snap.nickname, snap.coins);
+      }
       customNames[posKey] = snap ? snap.nickname : this.seatWidgets[posKey]?.name || serverKey;
       scoresForModal[posKey] = payload.updatedScores[serverKey];
     }
@@ -766,6 +771,10 @@ export class ShisanshuiScene extends Phaser.Scene {
       surrenderedPlayer: payload.settlement.surrenderedPlayer
         ? this.seatIndexToPosKey(Number(payload.settlement.surrenderedPlayer.split('_')[1]), this.maxPlayers)
         : null,
+      brokeSpectatorNicknames: payload.brokeSpectatorNicknames || [],
+      brokeSpectatorPosKeys: (payload.brokeSpectatorSeats || []).map((sIdx) =>
+        this.seatIndexToPosKey(Number(sIdx), this.maxPlayers)
+      ),
       activePosKeys: [...this.activePosKeys],
       playersMap: relPlayersMap,
       results: relResults,
@@ -2604,6 +2613,7 @@ export class ShisanshuiScene extends Phaser.Scene {
   }
 
   advanceToNextRound(resetMatch = false) {
+    if (this.isSpectator) return;
     if (this.isMultiplayer) {
       this.confirmBtnLabel?.setText('⏳ 已准备下一局…');
       wsClient.send('NEXT_ROUND_READY', {});

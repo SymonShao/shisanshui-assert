@@ -248,6 +248,9 @@ export class RoomManager {
   }
 
   createRoom(user, opts = {}) {
+    if ((user.coins || 0) <= 0) {
+      throw new Error('您的筹码已输光（0金币），不能开局游戏！可进入其他房间观战，或点击左上角头像领取茶资补给');
+    }
     this.leaveRoom(user.id);
 
     const roomId = this.generateRoomCode();
@@ -329,6 +332,29 @@ export class RoomManager {
     // 1. Check if already seated in this room (reconnection!)
     const existingSeat = room.seats.find((s) => s && (s.userId === user.id || s.originalUserId === user.id));
     if (existingSeat) {
+      // If round is not mid-arranging and user has 0 coins, convert them to spectator!
+      if ((user.coins || 0) <= 0 && room.phase !== 'arranging') {
+        room.seats[existingSeat.seatIndex] = null;
+        room.nextRoundVotes?.delete(user.id);
+        room.spectators.set(user.id, {
+          userId: user.id,
+          nickname: user.nickname,
+          avatarId: user.avatarId,
+          coins: 0,
+          online: true
+        });
+        if (!room.seats.some((s) => s && s.userId === room.hostId && !s.isBot)) {
+          const nextHuman = room.seats.find((s) => s && !s.isBot);
+          if (nextHuman) {
+            room.hostId = nextHuman.userId;
+            nextHuman.ready = true;
+          }
+        }
+        this.userRoomMap.set(user.id, room.id);
+        this.broadcastRoomState(room);
+        this.sendSpectatorSyncPayload(room, user.id);
+        return room;
+      }
       // Restore human control even if temporarily substituted!
       existingSeat.userId = user.id;
       delete existingSeat.originalUserId;
@@ -345,7 +371,7 @@ export class RoomManager {
     }
 
     // 2. Check if already spectating this room
-    if (room.spectators.has(user.id) && (asSpectator || room.phase !== 'waiting')) {
+    if (room.spectators.has(user.id) && (asSpectator || (user.coins || 0) <= 0 || room.phase !== 'waiting')) {
       const sp = room.spectators.get(user.id);
       sp.online = true;
       sp.nickname = user.nickname;
@@ -367,9 +393,11 @@ export class RoomManager {
       throw new Error('雅间密码不正确');
     }
 
-    // Find available seat if trying to sit down during waiting phase
+    // Find available seat if trying to sit down during waiting phase (0-coin players automatically enter as Spectators!)
     let emptyIdx = -1;
-    if (!asSpectator && room.phase === 'waiting') {
+    const isBrokeUser = (user.coins || 0) <= 0;
+    const forceSpectate = asSpectator || isBrokeUser;
+    if (!forceSpectate && room.phase === 'waiting') {
       emptyIdx = room.seats.findIndex((s) => s === null);
       if (emptyIdx === -1) {
         for (let k = room.seats.length - 1; k >= 0; k--) {
@@ -382,8 +410,8 @@ export class RoomManager {
       }
     }
 
-    // Enter Spectator Mode if requested OR if game is in progress OR all 4 seats are occupied by humans!
-    if (asSpectator || room.phase !== 'waiting' || emptyIdx === -1) {
+    // Enter Spectator Mode if requested, OR if user has 0 coins, OR if game is in progress / seats full!
+    if (forceSpectate || room.phase !== 'waiting' || emptyIdx === -1) {
       room.spectators.set(user.id, {
         userId: user.id,
         nickname: user.nickname,
@@ -394,6 +422,11 @@ export class RoomManager {
       this.userRoomMap.set(user.id, room.id);
       this.broadcastRoomState(room);
       this.sendSpectatorSyncPayload(room, user.id);
+      if (isBrokeUser && !asSpectator) {
+        this.sendToUser(user.id, 'PLAYERS_MOVED_TO_SPECTATOR', {
+          players: [{ seatIndex: -1, userId: user.id, nickname: user.nickname }]
+        });
+      }
       this.broadcastLobby();
       return room;
     }
@@ -432,6 +465,9 @@ export class RoomManager {
     const room = this.getRoomOfUser(user.id);
     if (!room) throw new Error('您不在任何房间中');
     if (room.seats.some((s) => s && s.userId === user.id)) return room;
+    if ((user.coins || 0) <= 0) {
+      throw new Error('您的场上筹码已输光（0金币），不能继续游戏，当前仅可观战！（可返回大厅点击左上角头像领取补给）');
+    }
 
     if (room.phase === 'arranging') {
       throw new Error('本局正在理牌中，请等本局开牌结束后入座参战');
@@ -565,6 +601,9 @@ export class RoomManager {
   }
 
   quickMatch(user) {
+    if ((user.coins || 0) <= 0) {
+      throw new Error('您的茶资筹码已清空（0金币），请先点击左上角头像免费领取茶资补给后再快速匹配');
+    }
     const existing = this.getRoomOfUser(user.id);
     if (existing) return existing;
 
@@ -798,9 +837,16 @@ export class RoomManager {
       throw new Error('当前局正在进行中');
     }
 
+    // Convert any seated players whose chips are <= 0 into spectators before starting!
+    if (this.convertBrokePlayersToSpectators(room, true)) {
+      if (!room.seats.some((s) => s && s.userId === userId)) {
+        throw new Error('您的场上筹码已输光，不能继续游戏，已自动转为观战！');
+      }
+    }
+
     const stats = this.getAgreeStats(room);
     if (stats.seatedCount < 2) {
-      throw new Error('至少需要 2 名玩家在座方可开局（2~4人均可开局，也可邀请 AI 陪练）');
+      throw new Error('至少需要 2 名有筹码的玩家在座方可开局（筹码输光玩家已转为观战）');
     }
     if (stats.agreedCount < stats.seatedCount) {
       const unreadyNames = room.seats
@@ -813,6 +859,71 @@ export class RoomManager {
     this.dealNewRound(room);
   }
 
+  /**
+   * Checks all seated players in `room` for `coins <= 0` ("场上筹码输光的玩家，不能继续游戏，需转成观战").
+   * Immediately moves broke human players out of `room.seats` into `room.spectators` (keeping them inside the room!),
+   * reassigns host if the previous host ran out of chips, and optionally switches `settled -> waiting` if < 2 seated remain.
+   * Returns an array of converted player summaries (`[{ seatIndex, userId, nickname }]`) or `null`.
+   */
+  convertBrokePlayersToSpectators(room, switchWaitingIfShort = false) {
+    const converted = [];
+    for (let i = 0; i < room.seats.length; i++) {
+      const s = room.seats[i];
+      if (!s) continue;
+      const realUserId = s.originalUserId || (!s.isBot ? s.userId : null);
+      const currentCoins = realUserId
+        ? (this.authStore.usersById.get(realUserId)?.coins ?? s.coins)
+        : s.coins;
+
+      if (currentCoins <= 0) {
+        room.seats[i] = null;
+        if (realUserId) {
+          room.nextRoundVotes?.delete(realUserId);
+          // Only move into spectators if the user is still associated with this room (didn't manually LEAVE_ROOM)
+          if (this.userRoomMap.get(realUserId) === room.id) {
+            const freshUser = this.authStore.usersById.get(realUserId);
+            room.spectators.set(realUserId, {
+              userId: realUserId,
+              nickname: freshUser ? freshUser.nickname : s.nickname,
+              avatarId: freshUser ? freshUser.avatarId : s.avatarId,
+              coins: 0,
+              online: Boolean(s.online)
+            });
+            converted.push({
+              seatIndex: i,
+              userId: realUserId,
+              nickname: freshUser ? freshUser.nickname : s.nickname
+            });
+          }
+        }
+      }
+    }
+
+    if (converted.length === 0) return null;
+
+    // Reassign host if the previous host ran out of chips and moved to spectator
+    if (!room.seats.some((s) => s && s.userId === room.hostId && !s.isBot)) {
+      const nextHuman = room.seats.find((s) => s && !s.isBot);
+      if (nextHuman) {
+        room.hostId = nextHuman.userId;
+        nextHuman.ready = true;
+      }
+    }
+
+    if (switchWaitingIfShort && room.phase === 'settled' && room.seats.filter(Boolean).length < 2) {
+      room.phase = 'waiting';
+      room.nextRoundVotes.clear();
+    }
+
+    if (switchWaitingIfShort) {
+      this.broadcastRoomState(room);
+      this.broadcastToRoom(room, 'PLAYERS_MOVED_TO_SPECTATOR', { players: converted });
+      this.broadcastLobby();
+    }
+
+    return converted;
+  }
+
   dealNewRound(room) {
     this.clearRoomTimers(room);
     // Clean up any departed temp-sub seats from previous round before starting new round!
@@ -821,6 +932,8 @@ export class RoomManager {
         room.seats[i] = null;
       }
     }
+    this.convertBrokePlayersToSpectators(room, true);
+    if (!this.rooms.has(room.id)) return;
     const activeCountCheck = room.seats.filter(Boolean).length;
     if (activeCountCheck < 2) {
       room.phase = 'waiting';
@@ -1152,6 +1265,30 @@ export class RoomManager {
       }
     }
 
+    // Snapshot all seats BEFORE removing broke/temp-sub seats so ROUND_SHOWDOWN still displays everyone's final round hand & 0-coin balance!
+    const seatsSnapshot = room.seats.map((s) =>
+      s
+        ? {
+            seatIndex: s.seatIndex,
+            userId: s.userId,
+            nickname: s.nickname,
+            avatarId: s.avatarId,
+            coins: s.coins,
+            isBot: s.isBot
+          }
+        : null
+    );
+
+    // Clean up any departed temp-sub seats now that coins are settled
+    for (let i = 0; i < room.seats.length; i++) {
+      if (room.seats[i]?.isTempSub) {
+        room.seats[i] = null;
+      }
+    }
+
+    // "场上筹码输光的玩家，不能继续游戏，需转成观战": immediately convert any player whose chips hit <= 0 into a spectator!
+    const brokeSpectators = this.convertBrokePlayersToSpectators(room, false) || [];
+
     const isMatchOver = room.roundCurrent >= room.totalRounds;
     const showdownPayload = {
       roomId: room.id,
@@ -1165,33 +1302,22 @@ export class RoomManager {
       settlement,
       updatedScores,
       isMatchOver,
-      seatsSnapshot: room.seats.map((s) =>
-        s
-          ? {
-              seatIndex: s.seatIndex,
-              userId: s.userId,
-              nickname: s.nickname,
-              avatarId: s.avatarId,
-              coins: s.coins,
-              isBot: s.isBot
-            }
-          : null
-      )
+      brokeSpectatorNicknames: brokeSpectators.map((b) => b.nickname),
+      brokeSpectatorSeats: brokeSpectators.map((b) => b.seatIndex),
+      brokeSpectatorUserIds: brokeSpectators.map((b) => b.userId),
+      seatsSnapshot
     };
 
     room.lastRoundSummary = showdownPayload;
 
-    // Clean up any departed temp-sub seats now that coins are settled
-    for (let i = 0; i < room.seats.length; i++) {
-      if (room.seats[i]?.isTempSub) {
-        room.seats[i] = null;
-      }
-    }
     this.checkDestroyEmptyRoom(room);
 
     if (this.rooms.has(room.id)) {
       this.broadcastRoomState(room);
       this.broadcastToRoom(room, 'ROUND_SHOWDOWN', showdownPayload);
+      if (brokeSpectators.length > 0) {
+        this.broadcastToRoom(room, 'PLAYERS_MOVED_TO_SPECTATOR', { players: brokeSpectators });
+      }
       this.broadcastLobby();
     }
   }

@@ -251,17 +251,24 @@ export class WebOverlay {
           ? `<span class="badge-tag" style="background:#6e2222;color:#ffd6d6;">🏳️ 认输投降 (${summary.surrenderDoubledByHomerun ? '全垒打翻倍 -6水/家' : '-3水/家'})</span>`
           : '';
         const foulTag = r.evals.isFoul ? `<span class="badge-tag" style="background:#8b1e1e;color:#ffe2e2;">⚠️ 倒水 (按被打枪×2)</span>` : '';
+        const brokeTag = summary.brokeSpectatorPosKeys?.includes(id)
+          ? `<span class="badge-tag" style="background:#7a2318;color:#ffd8d2;">💸 筹码输光·已转观战</span>`
+          : '';
 
-        const kickSeatIdx = hostKickMeta?.isHost && hostKickMeta.posToSeat?.[id] !== undefined && id !== 'bottom'
-          ? hostKickMeta.posToSeat[id]
-          : null;
+        const kickSeatIdx =
+          hostKickMeta?.isHost &&
+          hostKickMeta.posToSeat?.[id] !== undefined &&
+          id !== 'bottom' &&
+          !summary.brokeSpectatorPosKeys?.includes(id)
+            ? hostKickMeta.posToSeat[id]
+            : null;
         const kickBtnHtml = kickSeatIdx !== null
           ? `<button class="gf-btn danger settle-kick-btn" data-seat="${kickSeatIdx}" style="padding:2px 9px;font-size:11px;margin-left:8px;">🦵 踢出</button>`
           : '';
 
         return `
           <tr>
-            <td><strong>${crown}${names[id] || id}</strong>${shootTag}${hrTag}${spTag}${surrTag}${foulTag}${kickBtnHtml}<div style="font-size:12px;color:var(--text-muted);">当前总分：${Number(scoresMap?.[id] ?? 0).toLocaleString()}</div></td>
+            <td><strong>${crown}${names[id] || id}</strong>${shootTag}${hrTag}${spTag}${surrTag}${foulTag}${brokeTag}${kickBtnHtml}<div style="font-size:12px;color:var(--text-muted);">当前总分：${Number(scoresMap?.[id] ?? 0).toLocaleString()}</div></td>
             <td><span class="badge-tag">${r.evals.head.name}</span> ${formatCards(plan.head)}</td>
             <td><span class="badge-tag">${r.evals.mid.name}</span> ${formatCards(plan.mid)}</td>
             <td><span class="badge-tag">${r.evals.tail.name}</span> ${formatCards(plan.tail)}</td>
@@ -287,26 +294,46 @@ export class WebOverlay {
            </div>`
         : '';
 
+    const brokeSpectatorNote =
+      summary.brokeSpectatorNicknames?.length > 0
+        ? `<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:rgba(180,45,35,0.18);border:1px solid rgba(255,145,130,0.45);font-size:14px;color:#ffd8d0;">
+             💸 <strong>筹码输光转观战：</strong> 「${summary.brokeSpectatorNicknames.join('」、「')}」场上筹码已输光（0 金币），不能继续参战，已自动转为观战席！
+           </div>`
+        : '';
+
     const isMatchEnd = roundInfo.current >= roundInfo.total;
     const isSpectator = Boolean(this.getScene()?.isSpectator);
+    const isBrokeUser = (window.__WS_CLIENT__?.user?.coins ?? 1) <= 0;
     const hasOpenSeat = Boolean(window.__AUTH_LOBBY_UI__?.currentRoom?.seats?.some((s) => s === null));
 
     const footerButtons = isSpectator
-      ? [
-          { label: '👁 继续旁观', primary: !hasOpenSeat, onClick: () => this.close() },
-          ...(hasOpenSeat
-            ? [
-                {
-                  label: '🪑 入座参战下一局',
-                  primary: true,
-                  onClick: () => {
-                    this.close();
-                    window.__WS_CLIENT__?.send('TAKE_SEAT', {});
+      ? isBrokeUser
+        ? [
+            { label: '👁 留在房间观战', primary: true, onClick: () => this.close() },
+            {
+              label: '🚪 返回大厅领补给',
+              primary: false,
+              onClick: () => {
+                this.close();
+                window.__WS_CLIENT__?.send('LEAVE_ROOM', {});
+              }
+            }
+          ]
+        : [
+            { label: '👁 继续旁观', primary: !hasOpenSeat, onClick: () => this.close() },
+            ...(hasOpenSeat
+              ? [
+                  {
+                    label: '🪑 入座参战下一局',
+                    primary: true,
+                    onClick: () => {
+                      this.close();
+                      window.__WS_CLIENT__?.send('TAKE_SEAT', {});
+                    }
                   }
-                }
-              ]
-            : [])
-        ]
+                ]
+              : [])
+          ]
       : [
           { label: '留在牌桌看牌', primary: false, onClick: () => this.close() },
           {
@@ -336,6 +363,7 @@ export class WebOverlay {
         </table>
         ${baodaoSweepNote}
         ${shootSummary}
+        ${brokeSpectatorNote}
       `,
       footerButtons
     });
