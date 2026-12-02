@@ -180,7 +180,9 @@ async function main() {
 
     const bCoinsBeforeClaim = await pB.evaluate(() => window.__WS_CLIENT__.user.coins);
     const bUnclaimedBefore = await pB.evaluate(() => window.__WS_CLIENT__.user.unclaimedAchievementCount);
+    const bGamesPlayedStat = await pB.evaluate(() => window.__WS_CLIENT__.user.achievementStats.gamesPlayed);
     assert.equal(bUnclaimedBefore, 2, `Expected Player B to have 2 unclaimed achievements, got ${bUnclaimedBefore}`);
+    assert.equal(bGamesPlayedStat, 1, `Expected gamesPlayed stat === 1 after 1 round, got ${bGamesPlayedStat}`);
 
     // Click `🎁 去领奖励` directly from settlement modal -> opens Guofeng Achievements Hall!
     await pB.click('#settle-open-ach-btn');

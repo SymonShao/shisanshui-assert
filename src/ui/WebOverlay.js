@@ -552,7 +552,7 @@ export class WebOverlay {
     profile.coins = Math.max(0, Number(this.getScene()?.scores?.hero ?? profile.coins));
     profile.gamesPlayed = (profile.gamesPlayed || 0) + 1;
     if (metrics.isTopWinner) profile.wins = (profile.wins || 0) + 1;
-    const unlocked = applyRoundMetricsToStats(profile, metrics);
+    const unlocked = applyRoundMetricsToStats(profile, { ...metrics, alreadyIncremented: true });
     this.saveOfflineAchievementProfile(profile);
     this.getScene()?.updateAchievementHudBadge?.();
     if (unlocked.length > 0) {
@@ -641,8 +641,12 @@ export class WebOverlay {
       const tabsHtml = ACHIEVEMENT_CATEGORIES.map((cat) => {
         const catItems = cat.id === 'all' ? view.items : view.items.filter((it) => it.category === cat.id);
         const catUnclaimed = catItems.filter((it) => it.unlocked && !it.claimed).length;
-        const dot = catUnclaimed > 0 ? ` <span style="color:#ff7e70;font-weight:800;">(${catUnclaimed})</span>` : '';
-        return `<button class="gallery-tab ${cat.id === activeCat ? 'active' : ''}" data-ach-cat="${cat.id}">${cat.label}${dot}</button>`;
+        const isAct = cat.id === activeCat;
+        const dot =
+          catUnclaimed > 0
+            ? ` <span style="color:${isAct ? '#8f1310' : '#ff7e70'};font-weight:800;">(${catUnclaimed})</span>`
+            : '';
+        return `<button class="gallery-tab ${isAct ? 'active' : ''}" data-ach-cat="${cat.id}">${cat.label}${dot}</button>`;
       }).join('');
 
       const cardsHtml = filtered

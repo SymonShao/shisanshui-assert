@@ -224,7 +224,7 @@ export class AuthStore {
     u.gamesPlayed = (u.gamesPlayed || 0) + 1;
     if (metrics.isTopWinner) u.wins = (u.wins || 0) + 1;
 
-    const newlyUnlocked = applyRoundMetricsToStats(u, metrics);
+    const newlyUnlocked = applyRoundMetricsToStats(u, { ...metrics, alreadyIncremented: true });
     this.schedulePersist();
     return {
       coins: u.coins,

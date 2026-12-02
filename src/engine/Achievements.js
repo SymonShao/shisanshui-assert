@@ -316,9 +316,16 @@ export function applyRoundMetricsToStats(user, metrics = {}) {
   ensureUserAchievementState(user, false);
   const st = user.achievementStats;
 
-  st.gamesPlayed = Math.max(st.gamesPlayed + 1, Number(user.gamesPlayed || 0));
-  if (metrics.isTopWinner) {
-    st.wins = Math.max(st.wins + 1, Number(user.wins || 0));
+  if (metrics.alreadyIncremented) {
+    st.gamesPlayed = Math.max(st.gamesPlayed || 0, Number(user.gamesPlayed || 0));
+    if (metrics.isTopWinner) {
+      st.wins = Math.max(st.wins || 0, Number(user.wins || 0));
+    }
+  } else {
+    st.gamesPlayed = (st.gamesPlayed || 0) + 1;
+    if (metrics.isTopWinner) {
+      st.wins = (st.wins || 0) + 1;
+    }
   }
 
   const netWater = Number(metrics.netWater || 0);
