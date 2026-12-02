@@ -2333,6 +2333,7 @@ export class ShisanshuiScene extends Phaser.Scene {
 
     const rawSettle = settleFourPlayerRound(playersMap, 1000);
     const legacyMap = { bottom: 'hero', left: 'sanfang', top: 'ajie', right: 'laolin' };
+    const heroCoinsBefore = this.scores.hero;
     const scoresForModal = {};
     for (const pk of POS_KEYS) {
       const lid = legacyMap[pk];
@@ -2343,6 +2344,7 @@ export class ShisanshuiScene extends Phaser.Scene {
     const heroRes = rawSettle.results.bottom;
     const offlineUnlocked =
       window.__WEB_OVERLAY__?.recordOfflineRoundAchievements({
+        coinsBeforeRound: heroCoinsBefore,
         netWater: heroRes.netWater,
         isTopWinner: rawSettle.topWinner === 'bottom',
         shotOthers: heroRes.shotOthers || 0,
@@ -2352,7 +2354,9 @@ export class ShisanshuiScene extends Phaser.Scene {
         usedSpecial: Boolean(heroRes.evals?.special),
         headCategory: heroRes.evals?.head?.category || 0,
         midCategory: heroRes.evals?.mid?.category || 0,
-        tailCategory: heroRes.evals?.tail?.category || 0
+        tailCategory: heroRes.evals?.tail?.category || 0,
+        midCards: mid,
+        tailCards: tail
       }) || [];
 
     const mappedSettlement = {

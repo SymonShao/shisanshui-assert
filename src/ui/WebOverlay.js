@@ -2,6 +2,8 @@ import { SUIT_SYMBOL } from '../engine/ShisanshuiEngine.js';
 import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_MAP,
+  EXCLUSIVE_TITLES,
+  RANK_TITLES,
   RARITY_META,
   ensureUserAchievementState,
   applyRoundMetricsToStats,
@@ -596,6 +598,13 @@ export class WebOverlay {
     return { claimed, totalReward };
   }
 
+  equipOfflineTitle(titleId = 'auto') {
+    const profile = this.loadOfflineAchievementProfile();
+    profile.equippedTitleId = titleId || 'auto';
+    this.saveOfflineAchievementProfile(profile);
+    return profile;
+  }
+
   showAchievementUnlockedToasts(unlockedList = []) {
     if (!Array.isArray(unlockedList) || unlockedList.length === 0) return;
     const stack = document.getElementById('achievement-toast-stack');
@@ -607,11 +616,15 @@ export class WebOverlay {
         const toast = document.createElement('div');
         toast.className = 'ach-toast-item';
         const rarity = RARITY_META[ach.rarity] || RARITY_META.common;
+        const titleGrantLine = ach.grantTitle
+          ? `<div style="font-size:12px;color:${ach.grantTitle.color};font-weight:700;">🎖️ 荣获限定称号：【${ach.grantTitle.badge} ${ach.grantTitle.title}】</div>`
+          : '';
         toast.innerHTML = `
           <div style="font-size:28px;line-height:1;">${ach.icon || '🏆'}</div>
           <div style="flex:1;min-width:0;">
             <div style="font-size:12px;color:${rarity.color};font-weight:700;letter-spacing:0.5px;">🏆 成就解锁 · ${rarity.label}</div>
             <div style="font-size:15px;font-weight:800;color:#ffe69b;">【${ach.name}】</div>
+            ${titleGrantLine}
             <div style="font-size:12px;color:#d6c5a3;">点击领取 <strong style="color:#9ef5b8;">+${Number(ach.rewardCoins || 0).toLocaleString()} 金币</strong> 奖励</div>
           </div>
           <span class="gf-btn primary" style="padding:4px 10px;font-size:12px;pointer-events:none;">查看</span>
@@ -626,7 +639,7 @@ export class WebOverlay {
           toast.style.opacity = '0';
           toast.style.transform = 'translateY(-14px)';
           setTimeout(() => toast.remove(), 320);
-        }, 4600);
+        }, 5000);
       }, idx * 240);
     });
   }
@@ -635,66 +648,135 @@ export class WebOverlay {
     const mount = (activeCat) => {
       const { isOnline, profile } = this.getActiveAchievementProfile();
       const view = buildAchievementViewData(profile);
-      const filtered = activeCat === 'all' ? view.items : view.items.filter((it) => it.category === activeCat);
       const totalPct = Math.round((view.unlockedCount / Math.max(1, view.totalCount)) * 100);
+      const activeTitleId = view.titleInfo.id;
+      const unlockedTitleCnt = view.unlockedTitles.allUnlocked.length;
+      const totalTitleCnt = RANK_TITLES.length + EXCLUSIVE_TITLES.length;
 
-      const tabsHtml = ACHIEVEMENT_CATEGORIES.map((cat) => {
-        const catItems = cat.id === 'all' ? view.items : view.items.filter((it) => it.category === cat.id);
-        const catUnclaimed = catItems.filter((it) => it.unlocked && !it.claimed).length;
-        const isAct = cat.id === activeCat;
-        const dot =
-          catUnclaimed > 0
-            ? ` <span style="color:${isAct ? '#8f1310' : '#ff7e70'};font-weight:800;">(${catUnclaimed})</span>`
-            : '';
-        return `<button class="gallery-tab ${isAct ? 'active' : ''}" data-ach-cat="${cat.id}">${cat.label}${dot}</button>`;
-      }).join('');
+      const allTabs = [
+        ...ACHIEVEMENT_CATEGORIES,
+        { id: 'titles', label: `🎖️ 称号墙 (${unlockedTitleCnt}/${totalTitleCnt})` }
+      ];
 
-      const cardsHtml = filtered
-        .map((it) => {
-          const rarity = RARITY_META[it.rarity] || RARITY_META.common;
-          const cardStateCls = it.unlocked ? (it.claimed ? 'claimed' : 'unclaimed') : 'locked';
-          const actionHtml =
-            it.unlocked && !it.claimed
-              ? `<button class="gf-btn primary ach-claim-one-btn" data-ach-id="${it.id}" style="padding:4px 12px;font-size:12px;">🎁 领取</button>`
-              : it.claimed
-              ? `<span class="ach-status-claimed">✔ 已领取</span>`
-              : `<span class="ach-status-locked">进行中</span>`;
-
-          return `
-            <div class="ach-card ${cardStateCls}" style="border-color:${it.unlocked ? rarity.border : 'rgba(212,166,80,0.22)'};">
-              <div class="ach-icon-box" style="border-color:${rarity.border};background:${rarity.bg};">${it.icon}</div>
-              <div class="ach-card-body">
-                <div class="ach-card-head">
-                  <span class="ach-card-name">${it.name}</span>
-                  <span class="ach-rarity-tag" style="color:${rarity.color};background:${rarity.bg};border:1px solid ${rarity.border};">${rarity.label}</span>
-                </div>
-                <div class="ach-card-desc">${it.desc}</div>
-                <div class="ach-prog-row">
-                  <div class="ach-prog-bar"><div style="width:${it.pct}%;"></div></div>
-                  <span class="ach-prog-num">${it.progress.toLocaleString()} / ${it.target.toLocaleString()}</span>
-                </div>
-                <div class="ach-card-foot">
-                  <span class="ach-reward-pill">🪙 +${it.rewardCoins.toLocaleString()} 金币</span>
-                  ${actionHtml}
-                </div>
-              </div>
-            </div>
-          `;
+      const tabsHtml = allTabs
+        .map((cat) => {
+          const isAct = cat.id === activeCat;
+          let dot = '';
+          if (cat.id !== 'titles') {
+            const catItems = cat.id === 'all' ? view.items : view.items.filter((it) => it.category === cat.id);
+            const catUnclaimed = catItems.filter((it) => it.unlocked && !it.claimed).length;
+            if (catUnclaimed > 0) {
+              dot = ` <span style="color:${isAct ? '#8f1310' : '#ff7e70'};font-weight:800;">(${catUnclaimed})</span>`;
+            }
+          }
+          return `<button class="gallery-tab ${isAct ? 'active' : ''}" data-ach-cat="${cat.id}">${cat.label}${dot}</button>`;
         })
         .join('');
+
+      let contentHtml = '';
+      if (activeCat === 'titles') {
+        const recMap = profile.achievements || {};
+        const renderTitleCard = (t, unlocked, descTxt) => {
+          const rarity = RARITY_META[t.rarity] || RARITY_META.common;
+          const isEq = activeTitleId === t.id;
+          const btnHtml = isEq
+            ? `<span class="ach-status-claimed">✔ 佩戴中</span>`
+            : unlocked
+            ? `<button class="gf-btn primary ach-equip-title-btn" data-title-id="${t.id}" style="padding:4px 11px;font-size:12px;">✨ 佩戴</button>`
+            : `<span class="ach-status-locked">🔒 未解锁</span>`;
+          return `
+            <div class="title-wall-card ${isEq ? 'equipped' : unlocked ? '' : 'locked'}" style="border-color:${unlocked ? rarity.border : 'rgba(212,166,80,0.2)'};">
+              <div style="min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span style="font-size:14px;font-weight:800;color:${t.color};">${t.badge} ${t.title}</span>
+                  <span class="ach-rarity-tag" style="color:${rarity.color};background:${rarity.bg};border:1px solid ${rarity.border};">${rarity.label}</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--text-muted);margin-top:3px;">${descTxt}</div>
+              </div>
+              <div style="flex-shrink:0;">${btnHtml}</div>
+            </div>
+          `;
+        };
+
+        const exHtml = EXCLUSIVE_TITLES.map((t) =>
+          renderTitleCard(t, Boolean(recMap[t.sourceAchievementId]), `达成高难成就「${t.sourceAchievementName}」`)
+        ).join('');
+        const rankHtml = RANK_TITLES.map((r) =>
+          renderTitleCard(r, view.unlockedCount >= r.minUnlocked, `累计解锁 ${r.minUnlocked} 项成就自动晋升`)
+        ).join('');
+
+        contentHtml = `
+          <div class="title-wall-section">
+            <h4>🔥 高难度专属限定称号（${view.unlockedTitles.exList.length} / ${EXCLUSIVE_TITLES.length} 已解锁）</h4>
+            <div class="title-wall-grid">${exHtml}</div>
+          </div>
+          <div class="title-wall-section">
+            <h4>🏅 成就阶位称号（${view.unlockedTitles.rankList.length} / ${RANK_TITLES.length} 已晋升）</h4>
+            <div class="title-wall-grid">${rankHtml}</div>
+          </div>
+        `;
+      } else {
+        const filtered = activeCat === 'all' ? view.items : view.items.filter((it) => it.category === activeCat);
+        const cardsHtml = filtered
+          .map((it) => {
+            const rarity = RARITY_META[it.rarity] || RARITY_META.common;
+            const cardStateCls = `${it.unlocked ? (it.claimed ? 'claimed' : 'unclaimed') : 'locked'} rarity-${it.rarity}`;
+            const grantHtml = it.grantTitle
+              ? `<div class="ach-grant-title-line" style="color:${it.grantTitle.color};border-color:${rarity.border};">🎖️ 限定称号：${it.grantTitle.badge} ${it.grantTitle.title}</div>`
+              : '';
+            const isEquippedThis = it.grantTitle && activeTitleId === it.grantTitle.id;
+            const equipInline =
+              it.unlocked && it.grantTitle
+                ? isEquippedThis
+                  ? `<span class="ach-status-claimed" style="font-size:11px;margin-right:6px;">已佩戴</span>`
+                  : `<button class="gf-btn ach-equip-title-btn" data-title-id="${it.grantTitle.id}" style="padding:3px 9px;font-size:11px;margin-right:4px;">✨ 佩戴称号</button>`
+                : '';
+
+            const actionHtml =
+              it.unlocked && !it.claimed
+                ? `<div style="display:flex;align-items:center;">${equipInline}<button class="gf-btn primary ach-claim-one-btn" data-ach-id="${it.id}" style="padding:4px 12px;font-size:12px;">🎁 领取</button></div>`
+                : it.claimed
+                ? `<div style="display:flex;align-items:center;">${equipInline}<span class="ach-status-claimed">✔ 已领取</span></div>`
+                : `<span class="ach-status-locked">进行中</span>`;
+
+            return `
+              <div class="ach-card ${cardStateCls}" style="border-color:${it.unlocked || it.rarity === 'mythic' ? rarity.border : 'rgba(212,166,80,0.22)'};">
+                <div class="ach-icon-box" style="border-color:${rarity.border};background:${rarity.bg};">${it.icon}</div>
+                <div class="ach-card-body">
+                  <div class="ach-card-head">
+                    <span class="ach-card-name">${it.name}</span>
+                    <span class="ach-rarity-tag" style="color:${rarity.color};background:${rarity.bg};border:1px solid ${rarity.border};">${rarity.label}</span>
+                  </div>
+                  <div class="ach-card-desc">${it.desc}</div>
+                  ${grantHtml}
+                  <div class="ach-prog-row">
+                    <div class="ach-prog-bar"><div style="width:${it.pct}%;"></div></div>
+                    <span class="ach-prog-num">${it.progress.toLocaleString()} / ${it.target.toLocaleString()}</span>
+                  </div>
+                  <div class="ach-card-foot">
+                    <span class="ach-reward-pill">🪙 +${it.rewardCoins.toLocaleString()} 金币</span>
+                    ${actionHtml}
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+        contentHtml = `<div class="ach-grid">${cardsHtml}</div>`;
+      }
 
       const claimAllBtnHtml =
         view.unclaimedCount > 0
           ? `<button id="ach-claim-all-btn" class="gf-btn primary" style="padding:8px 16px;font-size:13px;">✨ 一键全领 (${view.unclaimedCount}项 · +${view.unclaimedCoins.toLocaleString()} 金币)</button>`
-          : `<span style="font-size:13px;color:var(--text-muted);">继续对局解锁更多成就与茶资奖励</span>`;
+          : `<span style="font-size:13px;color:var(--text-muted);">挑战神话级成就，解锁稀有专属称号！</span>`;
 
       this.open({
-        title: `🏆 闽江茶楼 · 成就殿堂`,
+        title: `🏆 闽江茶楼 · 成就殿堂与称号馆`,
         bodyHtml: `
           <div class="ach-summary-bar">
             <div class="ach-summary-left">
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span class="ach-title-pill" style="color:${view.titleInfo.color};font-size:13px;">${view.titleInfo.badge} 称号：${view.titleInfo.title}</span>
+                <span class="ach-title-pill" style="color:${view.titleInfo.color};font-size:13px;">${view.titleInfo.badge} 当前佩戴：${view.titleInfo.title}</span>
                 <span style="font-size:13px;color:var(--text-cream);">已解锁 <strong style="color:var(--gold-bright);">${view.unlockedCount} / ${view.totalCount}</strong> (${totalPct}%)</span>
               </div>
               <div class="ach-summary-progress"><div style="width:${totalPct}%;"></div></div>
@@ -702,7 +784,7 @@ export class WebOverlay {
             <div>${claimAllBtnHtml}</div>
           </div>
           <div class="gallery-tabs">${tabsHtml}</div>
-          <div class="ach-grid">${cardsHtml}</div>
+          ${contentHtml}
         `,
         footerButtons: [{ label: '关闭成就殿堂', primary: true, onClick: () => this.close() }]
       });
@@ -739,9 +821,33 @@ export class WebOverlay {
         }
       };
 
+      const handleEquipTitle = async (titleId) => {
+        try {
+          if (isOnline) {
+            const updated = await wsClient.equipTitle(titleId);
+            soundFX.playCardPlace();
+            window.__AUTH_LOBBY_UI__?.renderUserHeader(updated);
+            this.getScene()?.showCenterToast(
+              `🎖️ 已佩戴称号：${updated.achievementTitle.badge} ${updated.achievementTitle.title}`,
+              '#FFE699'
+            );
+          } else {
+            this.equipOfflineTitle(titleId);
+            soundFX.playCardPlace();
+          }
+          mount(activeCat);
+        } catch (err) {
+          soundFX.playErrorBuzz();
+          this.getScene()?.showCenterToast(err.message || '切换称号失败', '#FF8B80');
+        }
+      };
+
       this.bodyEl.querySelector('#ach-claim-all-btn')?.addEventListener('click', () => handleClaim({ claimAll: true }));
       this.bodyEl.querySelectorAll('.ach-claim-one-btn').forEach((btn) => {
         btn.addEventListener('click', () => handleClaim({ achievementId: btn.dataset.achId }));
+      });
+      this.bodyEl.querySelectorAll('.ach-equip-title-btn').forEach((btn) => {
+        btn.addEventListener('click', () => handleEquipTitle(btn.dataset.titleId));
       });
     };
 

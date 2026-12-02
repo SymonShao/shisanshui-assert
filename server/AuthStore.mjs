@@ -4,9 +4,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ACHIEVEMENT_MAP,
+  EXCLUSIVE_TITLE_MAP,
+  RANK_TITLES,
   ensureUserAchievementState,
   applyRoundMetricsToStats,
-  getPlayerAchievementTitle,
+  getActivePlayerTitle,
   getUnclaimedAchievementCount
 } from '../src/engine/Achievements.js';
 
@@ -75,7 +77,6 @@ export class AuthStore {
   sanitizeUser(u) {
     if (!u) return null;
     ensureUserAchievementState(u);
-    const unlockedCount = Object.keys(u.achievements || {}).length;
     return {
       id: u.id,
       username: u.username,
@@ -87,8 +88,9 @@ export class AuthStore {
       isGuest: Boolean(u.isGuest),
       achievements: u.achievements || {},
       achievementStats: u.achievementStats || {},
+      equippedTitleId: u.equippedTitleId || 'auto',
       unclaimedAchievementCount: getUnclaimedAchievementCount(u),
-      achievementTitle: getPlayerAchievementTitle(unlockedCount)
+      achievementTitle: getActivePlayerTitle(u)
     };
   }
 
@@ -283,5 +285,44 @@ export class AuthStore {
       bonusUnlocked,
       user: this.sanitizeUser(u)
     };
+  }
+
+  /**
+   * Equips an unlocked exclusive prestige title, an unlocked rank title, or `'auto'` (highest rank title).
+   */
+  equipTitle(userId, titleId = 'auto') {
+    const u = this.usersById.get(userId);
+    if (!u) throw new Error('用户不存在');
+    ensureUserAchievementState(u);
+
+    const tid = String(titleId || 'auto').trim();
+    if (tid === 'auto') {
+      u.equippedTitleId = 'auto';
+      this.schedulePersist();
+      return this.sanitizeUser(u);
+    }
+
+    const ex = EXCLUSIVE_TITLE_MAP.get(tid);
+    if (ex) {
+      if (!u.achievements?.[ex.sourceAchievementId]) {
+        throw new Error(`尚未解锁限定称号「${ex.title}」（需先达成成就「${ex.sourceAchievementName}」）`);
+      }
+      u.equippedTitleId = tid;
+      this.schedulePersist();
+      return this.sanitizeUser(u);
+    }
+
+    const unlockedCount = Object.keys(u.achievements || {}).length;
+    const rk = RANK_TITLES.find((r) => r.id === tid);
+    if (rk) {
+      if (unlockedCount < rk.minUnlocked) {
+        throw new Error(`尚未解锁阶位称号「${rk.title}」（需解锁 ${rk.minUnlocked} 项成就）`);
+      }
+      u.equippedTitleId = tid;
+      this.schedulePersist();
+      return this.sanitizeUser(u);
+    }
+
+    throw new Error('称号不存在');
   }
 }

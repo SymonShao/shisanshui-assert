@@ -219,6 +219,16 @@ const server = http.createServer(async (req, res) => {
       return sendHttpJson(res, 200, { ok: true, ...result });
     }
 
+    if (pathname === '/api/achievements/equip-title' && req.method === 'POST') {
+      const authHeader = req.headers.authorization || '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      const user = authStore.getUserByToken(token);
+      if (!user) return sendHttpJson(res, 401, { ok: false, error: '未登录' });
+      const body = await readJsonBody(req);
+      const updated = authStore.equipTitle(user.id, body.titleId);
+      return sendHttpJson(res, 200, { ok: true, user: updated });
+    }
+
     if (pathname.startsWith('/api/')) {
       return sendHttpJson(res, 404, { ok: false, error: 'API endpoint not found' });
     }

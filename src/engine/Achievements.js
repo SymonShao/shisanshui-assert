@@ -1,7 +1,9 @@
 /**
- * Fuzhou Shisanshui Achievement System (`src/engine/Achievements.js`)
+ * Fuzhou Shisanshui Achievement & Prestige Title System (`src/engine/Achievements.js`)
  * Shared between the authoritative Node server (`AuthStore`, `RoomManager`) and browser UI (`WebOverlay`, `ShisanshuiScene`).
- * Tracks 18 authentic Fujian Shisanshui milestones across 4 categories with rarity tiers, progress bars, titles, and coin rewards.
+ * Features:
+ *   - 34 achievements across 4 categories & 5 rarities (`common` / `rare` / `epic` / `legendary` / `mythic`).
+ *   - 8 progression rank titles (`初出茅庐` -> `独孤求败·大满贯`) + 13 exclusive hardcore prestige titles that players can equip!
  */
 import { HAND_CATEGORY } from './ShisanshuiEngine.js';
 
@@ -17,11 +19,25 @@ export const RARITY_META = {
   common: { label: '普通', color: '#cfd9e6', border: 'rgba(180, 198, 220, 0.45)', bg: 'rgba(180, 198, 220, 0.08)' },
   rare: { label: '稀有', color: '#7ee6ff', border: 'rgba(104, 212, 245, 0.55)', bg: 'rgba(72, 188, 232, 0.10)' },
   epic: { label: '史诗', color: '#df9eff', border: 'rgba(205, 130, 255, 0.60)', bg: 'rgba(182, 92, 242, 0.12)' },
-  legendary: { label: '传说', color: '#ffd977', border: 'rgba(255, 212, 102, 0.80)', bg: 'rgba(245, 178, 52, 0.14)' }
+  legendary: { label: '传说', color: '#ffd977', border: 'rgba(255, 212, 102, 0.80)', bg: 'rgba(245, 178, 52, 0.14)' },
+  mythic: { label: '神话', color: '#ff8a80', border: 'rgba(255, 118, 96, 0.90)', bg: 'rgba(214, 42, 30, 0.20)' }
 };
 
+export const RANK_TITLES = [
+  { id: 'rank_0', minUnlocked: 0, title: '初出茅庐', badge: '🍵', color: '#e5d4b3', rarity: 'common' },
+  { id: 'rank_3', minUnlocked: 3, title: '茶楼新秀', badge: '🏮', color: '#8ef5b0', rarity: 'common' },
+  { id: 'rank_7', minUnlocked: 7, title: '坊巷高手', badge: '⚔️', color: '#7ee6ff', rarity: 'rare' },
+  { id: 'rank_12', minUnlocked: 12, title: '榕城名宿', badge: '🦅', color: '#9ed0ff', rarity: 'rare' },
+  { id: 'rank_18', minUnlocked: 18, title: '闽江雀圣', badge: '🐉', color: '#df9eff', rarity: 'epic' },
+  { id: 'rank_24', minUnlocked: 24, title: '十三水至尊', badge: '👑', color: '#ffd977', rarity: 'legendary' },
+  { id: 'rank_30', minUnlocked: 30, title: '八闽牌神', badge: '✨', color: '#ffbe6b', rarity: 'legendary' },
+  { id: 'rank_34', minUnlocked: 34, title: '独孤求败·大满贯', badge: '🌌', color: '#ff8a80', rarity: 'mythic' }
+];
+
 export const ACHIEVEMENTS = [
-  // 1. Career (牌局历程)
+  // =========================================================================
+  // 1. Career (牌局历程 — 9 项)
+  // =========================================================================
   {
     id: 'first_game',
     category: 'career',
@@ -67,6 +83,30 @@ export const ACHIEVEMENTS = [
     target: 3
   },
   {
+    id: 'win_streak_5',
+    category: 'career',
+    name: '五连天胡',
+    desc: '连续 5 局净胜水数大于 0，势不可挡',
+    icon: '☄️',
+    rarity: 'epic',
+    rewardCoins: 20000,
+    statKey: 'maxWinStreak',
+    target: 5,
+    grantTitle: { id: 'title_streak_5', title: '连胜狂魔', badge: '🔥', color: '#df9eff', rarity: 'epic' }
+  },
+  {
+    id: 'perfect_clean_10',
+    category: 'career',
+    name: '滴水不漏',
+    desc: '连续 10 局零倒水、零投降（稳如泰山）',
+    icon: '🧊',
+    rarity: 'epic',
+    rewardCoins: 25000,
+    statKey: 'maxCleanStreak',
+    target: 10,
+    grantTitle: { id: 'title_clean_10', title: '零误宗师', badge: '🧊', color: '#7ee6ff', rarity: 'epic' }
+  },
+  {
     id: 'master_50',
     category: 'career',
     name: '榕城牌圣',
@@ -77,8 +117,33 @@ export const ACHIEVEMENTS = [
     statKey: 'wins',
     target: 50
   },
+  {
+    id: 'veteran_100',
+    category: 'career',
+    name: '百战茶仙',
+    desc: '累计完成 100 局十三水实战对局',
+    icon: '🎖️',
+    rarity: 'epic',
+    rewardCoins: 30000,
+    statKey: 'gamesPlayed',
+    target: 100
+  },
+  {
+    id: 'win_streak_8',
+    category: 'career',
+    name: '八方不败',
+    desc: '连续 8 局净胜水数大于 0，铸就牌桌神话',
+    icon: '⚡',
+    rarity: 'legendary',
+    rewardCoins: 50000,
+    statKey: 'maxWinStreak',
+    target: 8,
+    grantTitle: { id: 'title_streak_8', title: '不败神话', badge: '⚡', color: '#ffd977', rarity: 'legendary' }
+  },
 
-  // 2. Signature Hands (神级牌型)
+  // =========================================================================
+  // 2. Signature Hands (神级牌型 — 11 项)
+  // =========================================================================
   {
     id: 'mid_fullhouse',
     category: 'hands',
@@ -113,17 +178,6 @@ export const ACHIEVEMENTS = [
     target: 1
   },
   {
-    id: 'straight_flush',
-    category: 'hands',
-    name: '同花顺天',
-    desc: '非倒水牌局中在中墩或尾墩摆出同花顺',
-    icon: '🌊',
-    rarity: 'epic',
-    rewardCoins: 18000,
-    statKey: 'straightFlushCount',
-    target: 1
-  },
-  {
     id: 'baodao_first',
     category: 'hands',
     name: '天生报到',
@@ -132,6 +186,17 @@ export const ACHIEVEMENTS = [
     rarity: 'epic',
     rewardCoins: 15000,
     statKey: 'baodaoCount',
+    target: 1
+  },
+  {
+    id: 'straight_flush',
+    category: 'hands',
+    name: '同花顺天',
+    desc: '非倒水牌局中在中墩或尾墩摆出同花顺',
+    icon: '🌊',
+    rarity: 'epic',
+    rewardCoins: 18000,
+    statKey: 'straightFlushCount',
     target: 1
   },
   {
@@ -145,8 +210,69 @@ export const ACHIEVEMENTS = [
     statKey: 'fiveOfAKindCount',
     target: 1
   },
+  {
+    id: 'double_monster',
+    category: 'hands',
+    name: '双龙出海',
+    desc: '单局非倒水且中墩与尾墩同时达到四条及以上（铁支/同花顺/五同）',
+    icon: '⚔️',
+    rarity: 'legendary',
+    rewardCoins: 40000,
+    statKey: 'doubleMonsterCount',
+    target: 1,
+    grantTitle: { id: 'title_double_monster', title: '双龙尊者', badge: '⚔️', color: '#ffd977', rarity: 'legendary' }
+  },
+  {
+    id: 'triple_special_tier',
+    category: 'hands',
+    name: '三墩皆煞',
+    desc: '单局非倒水同时凑齐「头墩三条 + 中墩葫芦及以上 + 尾墩四条及以上」',
+    icon: '🔱',
+    rarity: 'legendary',
+    rewardCoins: 45000,
+    statKey: 'tripleBonusTierCount',
+    target: 1,
+    grantTitle: { id: 'title_triple_tier', title: '三煞鬼才', badge: '🔱', color: '#ffd977', rarity: 'legendary' }
+  },
+  {
+    id: 'wutong_3',
+    category: 'hands',
+    name: '五同收割机',
+    desc: '在 5～8 人加色场累计摆出 3 次「五同」',
+    icon: '🐲',
+    rarity: 'legendary',
+    rewardCoins: 50000,
+    statKey: 'fiveOfAKindCount',
+    target: 3
+  },
+  {
+    id: 'royal_sf_flush',
+    category: 'hands',
+    name: '皇家同花顺',
+    desc: '非倒水牌局中摆出最大同花顺 10-J-Q-K-A',
+    icon: '👑',
+    rarity: 'mythic',
+    rewardCoins: 80000,
+    statKey: 'royalStraightFlushCount',
+    target: 1,
+    grantTitle: { id: 'title_royal_sf', title: '皇家至尊', badge: '👑', color: '#ff8a80', rarity: 'mythic' }
+  },
+  {
+    id: 'wutong_ace',
+    category: 'hands',
+    name: '五条A降临',
+    desc: '在 5～8 人加色场非倒水摆出至高牌型「五张 A」五同！',
+    icon: '🌟',
+    rarity: 'mythic',
+    rewardCoins: 100000,
+    statKey: 'fiveAcesCount',
+    target: 1,
+    grantTitle: { id: 'title_five_aces', title: '五A天尊', badge: '🐉', color: '#ff8a80', rarity: 'mythic' }
+  },
 
-  // 3. Shootouts & Homeruns (枪林弹雨)
+  // =========================================================================
+  // 3. Shootouts & Homeruns (枪林弹雨 — 8 项)
+  // =========================================================================
   {
     id: 'first_shoot',
     category: 'combat',
@@ -191,19 +317,57 @@ export const ACHIEVEMENTS = [
     statKey: 'homerunCount',
     target: 1
   },
-
-  // 4. Wealth & Fun (财富奇遇)
   {
-    id: 'tactical_surrender',
-    category: 'fun',
-    name: '留得青山在',
-    desc: '使用 1 次策略「投降」及时止损保本',
-    icon: '🏳️',
-    rarity: 'common',
-    rewardCoins: 2000,
-    statKey: 'surrenderCount',
-    target: 1
+    id: 'gunner_50',
+    category: 'combat',
+    name: '加特林牌神',
+    desc: '累计对牌友触发 50 次「打枪」，火力压制全场',
+    icon: '🔥',
+    rarity: 'legendary',
+    rewardCoins: 40000,
+    statKey: 'totalShootouts',
+    target: 50
   },
+  {
+    id: 'big_water_50',
+    category: 'combat',
+    name: '五十水屠场',
+    desc: '单局净赢 50 水及以上，席卷全场筹码',
+    icon: '💀',
+    rarity: 'legendary',
+    rewardCoins: 45000,
+    statKey: 'bestSingleRoundWater',
+    target: 50,
+    grantTitle: { id: 'title_water_50', title: '屠场杀神', badge: '💀', color: '#ffd977', rarity: 'legendary' }
+  },
+  {
+    id: 'homerun_3',
+    category: 'combat',
+    name: '三度全垒打',
+    desc: '累计达成 3 次「全垒打」通杀全场，名震八闽',
+    icon: '💣',
+    rarity: 'mythic',
+    rewardCoins: 88000,
+    statKey: 'homerunCount',
+    target: 3,
+    grantTitle: { id: 'title_homerun_3', title: '炮王之王', badge: '💥', color: '#ff8a80', rarity: 'mythic' }
+  },
+  {
+    id: 'big_water_100',
+    category: 'combat',
+    name: '百水封皇',
+    desc: '单局净赢 100 水及以上（五同/多枪/全垒打史诗级神局！）',
+    icon: '🌋',
+    rarity: 'mythic',
+    rewardCoins: 100000,
+    statKey: 'bestSingleRoundWater',
+    target: 100,
+    grantTitle: { id: 'title_water_100', title: '百水大帝', badge: '☄️', color: '#ff8a80', rarity: 'mythic' }
+  },
+
+  // =========================================================================
+  // 4. Wealth & Fun (财富奇遇 — 6 项)
+  // =========================================================================
   {
     id: 'foul_oops',
     category: 'fun',
@@ -216,6 +380,17 @@ export const ACHIEVEMENTS = [
     target: 1
   },
   {
+    id: 'tactical_surrender',
+    category: 'fun',
+    name: '留得青山在',
+    desc: '使用 1 次策略「投降」及时止损保本',
+    icon: '🏳️',
+    rarity: 'common',
+    rewardCoins: 2000,
+    statKey: 'surrenderCount',
+    target: 1
+  },
+  {
     id: 'rich_500k',
     category: 'fun',
     name: '茶楼大掌柜',
@@ -225,10 +400,52 @@ export const ACHIEVEMENTS = [
     rewardCoins: 20000,
     statKey: 'maxCoins',
     target: 500000
+  },
+  {
+    id: 'comeback_king',
+    category: 'fun',
+    name: '绝地翻盘',
+    desc: '在个人茶资低于 30,000 金币的绝境下逆袭赢下单局榜首',
+    icon: '🦅',
+    rarity: 'epic',
+    rewardCoins: 25000,
+    statKey: 'comebackWinCount',
+    target: 1,
+    grantTitle: { id: 'title_comeback', title: '逆风翻盘王', badge: '🦅', color: '#df9eff', rarity: 'epic' }
+  },
+  {
+    id: 'rich_1m',
+    category: 'fun',
+    name: '百万雀王',
+    desc: '个人茶资历史峰值突破 1,000,000 金币',
+    icon: '💎',
+    rarity: 'legendary',
+    rewardCoins: 50000,
+    statKey: 'maxCoins',
+    target: 1000000,
+    grantTitle: { id: 'title_rich_1m', title: '百万富豪', badge: '💎', color: '#ffd977', rarity: 'legendary' }
+  },
+  {
+    id: 'rich_5m',
+    category: 'fun',
+    name: '闽江首富',
+    desc: '个人茶资历史峰值突破 5,000,000 金币，富甲榕城',
+    icon: '🏛️',
+    rarity: 'mythic',
+    rewardCoins: 120000,
+    statKey: 'maxCoins',
+    target: 5000000,
+    grantTitle: { id: 'title_rich_5m', title: '闽江首富', badge: '🏛️', color: '#ff8a80', rarity: 'mythic' }
   }
 ];
 
 export const ACHIEVEMENT_MAP = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
+export const EXCLUSIVE_TITLES = ACHIEVEMENTS.filter((a) => a.grantTitle).map((a) => ({
+  ...a.grantTitle,
+  sourceAchievementId: a.id,
+  sourceAchievementName: a.name
+}));
+export const EXCLUSIVE_TITLE_MAP = new Map(EXCLUSIVE_TITLES.map((t) => [t.id, t]));
 
 export function createDefaultAchievementStats(baseUser = {}) {
   return {
@@ -236,6 +453,8 @@ export function createDefaultAchievementStats(baseUser = {}) {
     wins: Number(baseUser.wins || 0),
     currentWinStreak: 0,
     maxWinStreak: 0,
+    currentCleanStreak: 0,
+    maxCleanStreak: 0,
     totalShootouts: 0,
     homerunCount: 0,
     bestSingleRoundWater: 0,
@@ -243,12 +462,28 @@ export function createDefaultAchievementStats(baseUser = {}) {
     midFullHouseCount: 0,
     quadsCount: 0,
     straightFlushCount: 0,
+    royalStraightFlushCount: 0,
     fiveOfAKindCount: 0,
+    fiveAcesCount: 0,
+    doubleMonsterCount: 0,
+    tripleBonusTierCount: 0,
     baodaoCount: 0,
     surrenderCount: 0,
     foulCount: 0,
+    comebackWinCount: 0,
     maxCoins: Number(baseUser.coins || 200000)
   };
+}
+
+function isRoyalStraightFlushCards(cards5, category) {
+  if (category !== HAND_CATEGORY.STRAIGHT_FLUSH || !Array.isArray(cards5) || cards5.length !== 5) return false;
+  const vals = cards5.map((c) => c.val).sort((a, b) => a - b);
+  return vals[0] === 10 && vals[1] === 11 && vals[2] === 12 && vals[3] === 13 && vals[4] === 14;
+}
+
+function isFiveAcesCards(cards5, category) {
+  if (category !== HAND_CATEGORY.FIVE_OF_A_KIND || !Array.isArray(cards5) || cards5.length !== 5) return false;
+  return cards5.every((c) => c.val === 14);
 }
 
 /**
@@ -262,7 +497,6 @@ export function ensureUserAchievementState(user, autoEval = true) {
     ...defaults,
     ...(user.achievementStats || {})
   };
-  // Keep core counters synced with top-level user properties
   user.achievementStats.gamesPlayed = Math.max(user.achievementStats.gamesPlayed, Number(user.gamesPlayed || 0));
   user.achievementStats.wins = Math.max(user.achievementStats.wins, Number(user.wins || 0));
   user.achievementStats.maxCoins = Math.max(user.achievementStats.maxCoins, Number(user.coins || 0));
@@ -270,12 +504,14 @@ export function ensureUserAchievementState(user, autoEval = true) {
   if (!user.achievements || typeof user.achievements !== 'object') {
     user.achievements = {};
   }
+  if (!user.equippedTitleId) {
+    user.equippedTitleId = 'auto';
+  }
   return autoEval ? evaluateAndUnlockAchievements(user) : [];
 }
 
 /**
- * Evaluates all 18 achievements against `user.achievementStats`, unlocking any newly satisfied ones.
- * Returns an array of newly unlocked achievement definitions.
+ * Evaluates all achievements against `user.achievementStats`, unlocking any newly satisfied ones.
  */
 export function evaluateAndUnlockAchievements(user) {
   const stats = user.achievementStats || createDefaultAchievementStats(user);
@@ -300,7 +536,8 @@ export function evaluateAndUnlockAchievements(user) {
         icon: def.icon,
         desc: def.desc,
         rarity: def.rarity,
-        rewardCoins: def.rewardCoins
+        rewardCoins: def.rewardCoins,
+        grantTitle: def.grantTitle || null
       });
     }
   }
@@ -312,7 +549,6 @@ export function evaluateAndUnlockAchievements(user) {
  * Updates `user.achievementStats` from a completed round's authoritative results and returns newly unlocked achievements.
  */
 export function applyRoundMetricsToStats(user, metrics = {}) {
-  // Initialize stats without prematurely swallowing unlocks caused by already-incremented `gamesPlayed`/`wins`/`coins`!
   ensureUserAchievementState(user, false);
   const st = user.achievementStats;
 
@@ -336,6 +572,13 @@ export function applyRoundMetricsToStats(user, metrics = {}) {
     st.currentWinStreak = 0;
   }
 
+  if (!metrics.isFoul && !metrics.isSurrendered) {
+    st.currentCleanStreak = (st.currentCleanStreak || 0) + 1;
+    st.maxCleanStreak = Math.max(st.maxCleanStreak || 0, st.currentCleanStreak);
+  } else {
+    st.currentCleanStreak = 0;
+  }
+
   if (netWater > (st.bestSingleRoundWater || 0)) {
     st.bestSingleRoundWater = netWater;
   }
@@ -356,28 +599,53 @@ export function applyRoundMetricsToStats(user, metrics = {}) {
     st.baodaoCount = (st.baodaoCount || 0) + 1;
   }
 
+  // Comeback win: started the round below 30,000 coins and won #1 top spot!
+  if (metrics.isTopWinner && typeof metrics.coinsBeforeRound === 'number' && metrics.coinsBeforeRound < 30000) {
+    st.comebackWinCount = (st.comebackWinCount || 0) + 1;
+  }
+
   // Only award tier-hand achievements on valid (non-foul, non-surrendered) hands!
   if (!metrics.isFoul && !metrics.isSurrendered) {
-    if (metrics.headCategory === HAND_CATEGORY.TRIPS) {
+    const hCat = Number(metrics.headCategory || 0);
+    const mCat = Number(metrics.midCategory || 0);
+    const tCat = Number(metrics.tailCategory || 0);
+
+    if (hCat === HAND_CATEGORY.TRIPS) {
       st.headTripsCount = (st.headTripsCount || 0) + 1;
     }
-    if (metrics.midCategory === HAND_CATEGORY.FULL_HOUSE) {
+    if (mCat === HAND_CATEGORY.FULL_HOUSE) {
       st.midFullHouseCount = (st.midFullHouseCount || 0) + 1;
     }
-    if (metrics.midCategory === HAND_CATEGORY.QUADS || metrics.tailCategory === HAND_CATEGORY.QUADS) {
+    if (mCat === HAND_CATEGORY.QUADS || tCat === HAND_CATEGORY.QUADS) {
       st.quadsCount = (st.quadsCount || 0) + 1;
     }
-    if (
-      metrics.midCategory === HAND_CATEGORY.STRAIGHT_FLUSH ||
-      metrics.tailCategory === HAND_CATEGORY.STRAIGHT_FLUSH
-    ) {
+    if (mCat === HAND_CATEGORY.STRAIGHT_FLUSH || tCat === HAND_CATEGORY.STRAIGHT_FLUSH) {
       st.straightFlushCount = (st.straightFlushCount || 0) + 1;
     }
-    if (
-      metrics.midCategory === HAND_CATEGORY.FIVE_OF_A_KIND ||
-      metrics.tailCategory === HAND_CATEGORY.FIVE_OF_A_KIND
-    ) {
+    if (mCat === HAND_CATEGORY.FIVE_OF_A_KIND || tCat === HAND_CATEGORY.FIVE_OF_A_KIND) {
       st.fiveOfAKindCount = (st.fiveOfAKindCount || 0) + 1;
+    }
+
+    // Hardcore combinations!
+    if (mCat >= HAND_CATEGORY.QUADS && tCat >= HAND_CATEGORY.QUADS) {
+      st.doubleMonsterCount = (st.doubleMonsterCount || 0) + 1;
+    }
+    if (hCat === HAND_CATEGORY.TRIPS && mCat >= HAND_CATEGORY.FULL_HOUSE && tCat >= HAND_CATEGORY.QUADS) {
+      st.tripleBonusTierCount = (st.tripleBonusTierCount || 0) + 1;
+    }
+    if (
+      metrics.isRoyalStraightFlush ||
+      isRoyalStraightFlushCards(metrics.midCards, mCat) ||
+      isRoyalStraightFlushCards(metrics.tailCards, tCat)
+    ) {
+      st.royalStraightFlushCount = (st.royalStraightFlushCount || 0) + 1;
+    }
+    if (
+      metrics.isFiveAces ||
+      isFiveAcesCards(metrics.midCards, mCat) ||
+      isFiveAcesCards(metrics.tailCards, tCat)
+    ) {
+      st.fiveAcesCount = (st.fiveAcesCount || 0) + 1;
     }
   }
 
@@ -385,12 +653,64 @@ export function applyRoundMetricsToStats(user, metrics = {}) {
   return evaluateAndUnlockAchievements(user);
 }
 
+export function getPlayerRankTitle(unlockedCount = 0) {
+  let best = RANK_TITLES[0];
+  for (const rt of RANK_TITLES) {
+    if (unlockedCount >= rt.minUnlocked) best = rt;
+  }
+  return best;
+}
+
+/**
+ * Returns the active display title for `user`:
+ *   - If `user.equippedTitleId` points to an unlocked exclusive title (or unlocked rank title), returns that title!
+ *   - Otherwise defaults to the highest unlocked progression rank title.
+ */
+export function getActivePlayerTitle(user) {
+  const recMap = user?.achievements || {};
+  const unlockedCount = Object.keys(recMap).length;
+  const highestRank = getPlayerRankTitle(unlockedCount);
+  const eqId = user?.equippedTitleId || 'auto';
+
+  if (eqId && eqId !== 'auto') {
+    const ex = EXCLUSIVE_TITLE_MAP.get(eqId);
+    if (ex && recMap[ex.sourceAchievementId]) {
+      return { id: ex.id, title: ex.title, badge: ex.badge, color: ex.color, rarity: ex.rarity, isExclusive: true };
+    }
+    const rk = RANK_TITLES.find((r) => r.id === eqId && unlockedCount >= r.minUnlocked);
+    if (rk) {
+      return { id: rk.id, title: rk.title, badge: rk.badge, color: rk.color, rarity: rk.rarity, isExclusive: false };
+    }
+  }
+
+  return {
+    id: highestRank.id,
+    title: highestRank.title,
+    badge: highestRank.badge,
+    color: highestRank.color,
+    rarity: highestRank.rarity,
+    isExclusive: false
+  };
+}
+
 export function getPlayerAchievementTitle(unlockedCount = 0) {
-  if (unlockedCount >= 16) return { title: '十三水至尊', badge: '👑', color: '#ffd977' };
-  if (unlockedCount >= 12) return { title: '闽江雀圣', badge: '🐉', color: '#df9eff' };
-  if (unlockedCount >= 7) return { title: '坊巷高手', badge: '⚔️', color: '#7ee6ff' };
-  if (unlockedCount >= 3) return { title: '茶楼新秀', badge: '🏮', color: '#8ef5b0' };
-  return { title: '初出茅庐', badge: '🍵', color: '#e5d4b3' };
+  return getPlayerRankTitle(unlockedCount);
+}
+
+export function getUnlockedTitleList(user) {
+  const recMap = user?.achievements || {};
+  const unlockedCount = Object.keys(recMap).length;
+  const rankList = RANK_TITLES.filter((r) => unlockedCount >= r.minUnlocked).map((r) => ({
+    ...r,
+    isExclusive: false,
+    sourceLabel: `解锁 ${r.minUnlocked} 项成就`
+  }));
+  const exList = EXCLUSIVE_TITLES.filter((t) => Boolean(recMap[t.sourceAchievementId])).map((t) => ({
+    ...t,
+    isExclusive: true,
+    sourceLabel: `专属成就「${t.sourceAchievementName}」`
+  }));
+  return { rankList, exList, allUnlocked: [...exList, ...rankList.reverse()] };
 }
 
 export function getUnclaimedAchievementCount(user) {
@@ -440,9 +760,9 @@ export function buildAchievementViewData(user) {
     };
   });
 
-  // Sort inside each view: unclaimed first -> locked with highest pct -> claimed
+  const rarityWeight = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1 };
   const sortOrder = (it) => (it.unlocked && !it.claimed ? 0 : !it.unlocked ? 1 : 2);
-  items.sort((a, b) => sortOrder(a) - sortOrder(b) || b.pct - a.pct);
+  items.sort((a, b) => sortOrder(a) - sortOrder(b) || b.pct - a.pct || (rarityWeight[b.rarity] || 0) - (rarityWeight[a.rarity] || 0));
 
   return {
     items,
@@ -451,6 +771,9 @@ export function buildAchievementViewData(user) {
     unclaimedCount,
     unclaimedCoins,
     totalCount: ACHIEVEMENTS.length,
-    titleInfo: getPlayerAchievementTitle(unlockedCount)
+    titleInfo: getActivePlayerTitle(user),
+    rankTitleInfo: getPlayerRankTitle(unlockedCount),
+    equippedTitleId: user?.equippedTitleId || 'auto',
+    unlockedTitles: getUnlockedTitleList(user)
   };
 }

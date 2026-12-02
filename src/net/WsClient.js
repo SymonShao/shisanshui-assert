@@ -128,6 +128,15 @@ export class WsClient {
     return data;
   }
 
+  async equipTitle(titleId = 'auto') {
+    const data = await this.apiPost('/api/achievements/equip-title', { titleId });
+    if (data.user) {
+      this.user = data.user;
+      this.emit('USER_UPDATED', data.user);
+    }
+    return data.user;
+  }
+
   logout() {
     this.manualClosed = true;
     this.stopTimers();

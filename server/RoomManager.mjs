@@ -1258,8 +1258,11 @@ export class RoomManager {
       // Credit/debit real user account EVEN IF they disconnected mid-round (`originalUserId`)! Zero lost coins!
       const realAccountUserId = seat.originalUserId || (!seat.isBot ? seat.userId : null);
       if (realAccountUserId) {
+        const coinsBeforeRound = this.authStore.usersById.get(realAccountUserId)?.coins ?? seat.coins;
+        const plan = playersMap[key];
         const rec = this.authStore.recordRoundResult(realAccountUserId, {
           coinDelta: delta,
+          coinsBeforeRound,
           netWater: res.netWater,
           isTopWinner,
           shotOthers: res.shotOthers || 0,
@@ -1269,7 +1272,9 @@ export class RoomManager {
           usedSpecial: Boolean(res.evals?.special),
           headCategory: res.evals?.head?.category || 0,
           midCategory: res.evals?.mid?.category || 0,
-          tailCategory: res.evals?.tail?.category || 0
+          tailCategory: res.evals?.tail?.category || 0,
+          midCards: plan?.mid || [],
+          tailCards: plan?.tail || []
         });
         seat.coins = rec ? rec.coins : Math.max(0, seat.coins + delta);
         updatedScores[key] = seat.coins;
