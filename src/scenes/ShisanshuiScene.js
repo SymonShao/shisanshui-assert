@@ -775,6 +775,10 @@ export class ShisanshuiScene extends Phaser.Scene {
       brokeSpectatorPosKeys: (payload.brokeSpectatorSeats || []).map((sIdx) =>
         this.seatIndexToPosKey(Number(sIdx), this.maxPlayers)
       ),
+      myNewlyUnlocked:
+        !this.isSpectator && payload.unlockedBySeat?.[`seat_${this.mySeatIndex}`]
+          ? payload.unlockedBySeat[`seat_${this.mySeatIndex}`]
+          : payload.unlockedBySeat?.[`seat_${payload.seatsSnapshot?.find((s) => s && s.userId === this.myUserId)?.seatIndex}`] || [],
       activePosKeys: [...this.activePosKeys],
       playersMap: relPlayersMap,
       results: relResults,
@@ -2227,11 +2231,24 @@ export class ShisanshuiScene extends Phaser.Scene {
       scoresForModal[pk] = this.scores[lid];
     }
 
+    const heroRes = rawSettle.results.bottom;
+    const offlineUnlocked =
+      window.__WEB_OVERLAY__?.recordOfflineRoundAchievements({
+        netWater: heroRes.netWater,
+        isTopWinner: rawSettle.topWinner === 'bottom',
+        shotOthers: heroRes.shotOthers || 0,
+        isHomerun: rawSettle.homerunWinner === 'bottom',
+        isFoul: false,
+        isSurrendered: true,
+        usedSpecial: false
+      }) || [];
+
     const mappedSettlement = {
       ...rawSettle,
       playersMap,
       customNames: { bottom: '我（本家）', top: '榕城阿杰', left: '三坊七巷', right: '马尾老林' },
       scoresForModal,
+      myNewlyUnlocked: offlineUnlocked,
       roundCurrent: this.roundCurrent,
       roundTotal: this.roundTotal
     };
@@ -2323,11 +2340,27 @@ export class ShisanshuiScene extends Phaser.Scene {
       scoresForModal[pk] = this.scores[lid];
     }
 
+    const heroRes = rawSettle.results.bottom;
+    const offlineUnlocked =
+      window.__WEB_OVERLAY__?.recordOfflineRoundAchievements({
+        netWater: heroRes.netWater,
+        isTopWinner: rawSettle.topWinner === 'bottom',
+        shotOthers: heroRes.shotOthers || 0,
+        isHomerun: rawSettle.homerunWinner === 'bottom',
+        isFoul: Boolean(heroRes.evals?.isFoul),
+        isSurrendered: false,
+        usedSpecial: Boolean(heroRes.evals?.special),
+        headCategory: heroRes.evals?.head?.category || 0,
+        midCategory: heroRes.evals?.mid?.category || 0,
+        tailCategory: heroRes.evals?.tail?.category || 0
+      }) || [];
+
     const mappedSettlement = {
       ...rawSettle,
       playersMap,
       customNames: { bottom: '我（本家）', top: '榕城阿杰', left: '三坊七巷', right: '马尾老林' },
       scoresForModal,
+      myNewlyUnlocked: offlineUnlocked,
       roundCurrent: this.roundCurrent,
       roundTotal: this.roundTotal
     };
@@ -2724,7 +2757,7 @@ export class ShisanshuiScene extends Phaser.Scene {
 
     // Real-time WebSocket Ping indicator in upper right
     this.netStatusTxt = this.add
-      .text(1585, 52, '● 联机 12ms', {
+      .text(1476, 52, '● 联机 12ms', {
         fontFamily: '"PingFang SC", sans-serif',
         fontSize: '15px',
         color: '#88F2A6',
@@ -2736,6 +2769,7 @@ export class ShisanshuiScene extends Phaser.Scene {
       .setVisible(false);
 
     const topBtns = [
+      { glyph: '🏆', label: '成就', x: 1598, isEmoji: true, onClick: () => window.__WEB_OVERLAY__?.openAchievementsModal('all') },
       { glyph: 'i', label: '规则', x: 1690, onClick: () => window.__WEB_OVERLAY__?.openRulesModal() },
       { glyph: '?', label: '帮助', x: 1782, onClick: () => window.__WEB_OVERLAY__?.openHelpModal() },
       { glyph: '⚙', label: '设置', x: 1872, onClick: () => window.__WEB_OVERLAY__?.openSettingsModal() }
@@ -2747,7 +2781,12 @@ export class ShisanshuiScene extends Phaser.Scene {
         .setDepth(depth)
         .setInteractive({ useHandCursor: true });
       this.add
-        .text(b.x, 38, b.glyph, { fontFamily: 'Georgia, sans-serif', fontSize: '28px', fontStyle: 'bold', color: '#F2F4F8' })
+        .text(b.x, b.isEmoji ? 39 : 38, b.glyph, {
+          fontFamily: b.isEmoji ? '"Apple Color Emoji", "PingFang SC", sans-serif' : 'Georgia, sans-serif',
+          fontSize: b.isEmoji ? '23px' : '28px',
+          fontStyle: 'bold',
+          color: '#F2F4F8'
+        })
         .setOrigin(0.5)
         .setDepth(depth + 1);
       this.add
@@ -2761,6 +2800,30 @@ export class ShisanshuiScene extends Phaser.Scene {
         b.onClick();
       });
     });
+
+    // Unclaimed achievement red-dot badge on the top-right 🏆 HUD button
+    this.achHudBadge = this.add.container(1624, 24).setDepth(depth + 3).setVisible(false);
+    const achDot = this.add.graphics();
+    achDot.fillStyle(0xd9261c, 1);
+    achDot.fillCircle(0, 0, 12);
+    achDot.lineStyle(2, 0xffe49c, 1);
+    achDot.strokeCircle(0, 0, 12);
+    this.achHudBadgeTxt = this.add
+      .text(0, 0, '1', { fontFamily: 'Georgia, sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#FFFFFF' })
+      .setOrigin(0.5);
+    this.achHudBadge.add([achDot, this.achHudBadgeTxt]);
+    this.updateAchievementHudBadge();
+  }
+
+  updateAchievementHudBadge() {
+    if (!this.achHudBadge || !this.achHudBadgeTxt) return;
+    const count = window.__WEB_OVERLAY__?.getUnclaimedCount?.() || 0;
+    if (count > 0) {
+      this.achHudBadgeTxt.setText(count > 9 ? '9+' : String(count));
+      this.achHudBadge.setVisible(true);
+    } else {
+      this.achHudBadge.setVisible(false);
+    }
   }
 
   createBottomControls() {

@@ -2,6 +2,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  ACHIEVEMENT_MAP,
+  ensureUserAchievementState,
+  applyRoundMetricsToStats,
+  getPlayerAchievementTitle,
+  getUnclaimedAchievementCount
+} from '../src/engine/Achievements.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
@@ -23,6 +30,7 @@ export class AuthStore {
       const raw = await fs.readFile(USERS_FILE, 'utf8');
       const parsed = JSON.parse(raw);
       for (const u of parsed.users || []) {
+        ensureUserAchievementState(u);
         this.usersById.set(u.id, u);
         this.usersByUsername.set(u.username.toLowerCase(), u);
       }
@@ -66,6 +74,8 @@ export class AuthStore {
 
   sanitizeUser(u) {
     if (!u) return null;
+    ensureUserAchievementState(u);
+    const unlockedCount = Object.keys(u.achievements || {}).length;
     return {
       id: u.id,
       username: u.username,
@@ -74,7 +84,11 @@ export class AuthStore {
       coins: u.coins,
       wins: u.wins || 0,
       gamesPlayed: u.gamesPlayed || 0,
-      isGuest: Boolean(u.isGuest)
+      isGuest: Boolean(u.isGuest),
+      achievements: u.achievements || {},
+      achievementStats: u.achievementStats || {},
+      unclaimedAchievementCount: getUnclaimedAchievementCount(u),
+      achievementTitle: getPlayerAchievementTitle(unlockedCount)
     };
   }
 
@@ -182,6 +196,7 @@ export class AuthStore {
     if (claimRelief && u.coins < 50000) {
       u.coins += 100000;
     }
+    ensureUserAchievementState(u);
     this.schedulePersist();
     return this.sanitizeUser(u);
   }
@@ -192,7 +207,81 @@ export class AuthStore {
     u.coins = Math.max(0, (u.coins || 0) + coinDelta);
     u.gamesPlayed = (u.gamesPlayed || 0) + 1;
     if (isWinner) u.wins = (u.wins || 0) + 1;
+    ensureUserAchievementState(u);
     this.schedulePersist();
     return u.coins;
+  }
+
+  /**
+   * Authoritatively records round payout + rich achievement metrics for a real player.
+   * Returns `{ coins, newlyUnlocked, user }`.
+   */
+  recordRoundResult(userId, metrics = {}) {
+    const u = this.usersById.get(userId);
+    if (!u) return null;
+    const coinDelta = Number(metrics.coinDelta || 0);
+    u.coins = Math.max(0, (u.coins || 0) + coinDelta);
+    u.gamesPlayed = (u.gamesPlayed || 0) + 1;
+    if (metrics.isTopWinner) u.wins = (u.wins || 0) + 1;
+
+    const newlyUnlocked = applyRoundMetricsToStats(u, metrics);
+    this.schedulePersist();
+    return {
+      coins: u.coins,
+      newlyUnlocked,
+      user: this.sanitizeUser(u)
+    };
+  }
+
+  /**
+   * Claims coin rewards for one specific unlocked achievement (`achievementId`) or all unclaimed (`claimAll = true`).
+   */
+  claimAchievement(userId, { achievementId, claimAll = false } = {}) {
+    const u = this.usersById.get(userId);
+    if (!u) throw new Error('用户不存在');
+    ensureUserAchievementState(u);
+
+    const claimed = [];
+    let totalReward = 0;
+
+    const tryClaim = (id) => {
+      const def = ACHIEVEMENT_MAP.get(id);
+      if (!def) return;
+      const rec = u.achievements[id];
+      if (!rec || rec.claimed) return;
+      rec.claimed = true;
+      rec.claimedAt = Date.now();
+      totalReward += def.rewardCoins;
+      claimed.push({ id: def.id, name: def.name, icon: def.icon, rewardCoins: def.rewardCoins });
+    };
+
+    if (claimAll) {
+      for (const id of Object.keys(u.achievements)) {
+        tryClaim(id);
+      }
+      if (claimed.length === 0) {
+        throw new Error('当前没有待领取的成就奖励');
+      }
+    } else {
+      const id = String(achievementId || '').trim();
+      const def = ACHIEVEMENT_MAP.get(id);
+      if (!def) throw new Error('成就不存在');
+      const rec = u.achievements[id];
+      if (!rec) throw new Error('该成就尚未解锁');
+      if (rec.claimed) throw new Error('该成就奖励已领取');
+      tryClaim(id);
+    }
+
+    u.coins = (u.coins || 0) + totalReward;
+    // Re-evaluate wealth achievements (e.g. `rich_500k`) after crediting reward coins!
+    const bonusUnlocked = ensureUserAchievementState(u);
+    this.schedulePersist();
+
+    return {
+      claimed,
+      totalReward,
+      bonusUnlocked,
+      user: this.sanitizeUser(u)
+    };
   }
 }

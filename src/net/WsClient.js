@@ -119,6 +119,15 @@ export class WsClient {
     return data.user;
   }
 
+  async claimAchievement({ achievementId, claimAll = false } = {}) {
+    const data = await this.apiPost('/api/achievements/claim', { achievementId, claimAll });
+    if (data.user) {
+      this.user = data.user;
+      this.emit('USER_UPDATED', data.user);
+    }
+    return data;
+  }
+
   logout() {
     this.manualClosed = true;
     this.stopTimers();

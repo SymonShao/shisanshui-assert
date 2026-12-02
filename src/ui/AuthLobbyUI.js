@@ -173,6 +173,11 @@ export class AuthLobbyUI {
       wsClient.send('GET_LOBBY', {});
     });
 
+    document.getElementById('lobby-achievements-btn').addEventListener('click', () => {
+      soundFX.playCardClick();
+      this.overlay.openAchievementsModal('all');
+    });
+
     document.getElementById('lobby-gallery-btn').addEventListener('click', () => {
       soundFX.playCardClick();
       this.overlay.openAssetGalleryModal();
@@ -673,6 +678,31 @@ export class AuthLobbyUI {
       this.getScene()?.receivePlayerSurrendered(surrPayload);
     });
 
+    wsClient.on('USER_UPDATED', (u) => {
+      if (u) {
+        this.renderUserHeader(u);
+        this.updateSpectatorBanner(this.currentRoom);
+        this.renderWaitingPanel(this.currentRoom);
+      }
+    });
+
+    wsClient.on('USER_SYNC', ({ user }) => {
+      if (user) {
+        wsClient.user = user;
+        this.renderUserHeader(user);
+      }
+    });
+
+    wsClient.on('ACHIEVEMENT_UNLOCKED', ({ unlocked, user }) => {
+      if (user) {
+        wsClient.user = user;
+        this.renderUserHeader(user);
+      }
+      if (Array.isArray(unlocked) && unlocked.length > 0) {
+        this.overlay.showAchievementUnlockedToasts(unlocked);
+      }
+    });
+
     wsClient.on('ERROR_MSG', ({ message }) => {
       soundFX.playErrorBuzz();
       this.getScene()?.handleServerActionError(message);
@@ -705,6 +735,20 @@ export class AuthLobbyUI {
     document.getElementById('lobby-user-nickname').textContent = user.nickname;
     document.getElementById('lobby-user-coins').textContent = Number(user.coins || 0).toLocaleString();
     document.getElementById('lobby-user-stats').textContent = `${user.wins || 0}胜 / ${user.gamesPlayed || 0}局`;
+
+    const titleEl = document.getElementById('lobby-user-title');
+    if (titleEl && user.achievementTitle) {
+      titleEl.textContent = `${user.achievementTitle.badge} ${user.achievementTitle.title}`;
+      titleEl.style.color = user.achievementTitle.color || '#f7d788';
+    }
+
+    const badgeEl = document.getElementById('lobby-ach-badge');
+    const unclaimed = Number(user.unclaimedAchievementCount || 0);
+    if (badgeEl) {
+      badgeEl.textContent = unclaimed > 9 ? '9+' : String(unclaimed);
+      badgeEl.classList.toggle('visible', unclaimed > 0);
+    }
+    this.getScene()?.updateAchievementHudBadge?.();
   }
 
   renderRoomsGrid() {

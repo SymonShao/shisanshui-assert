@@ -196,7 +196,27 @@ const server = http.createServer(async (req, res) => {
       if (!user) return sendHttpJson(res, 401, { ok: false, error: '未登录' });
       const body = await readJsonBody(req);
       const updated = authStore.updateProfile(user.id, body);
+      roomManager.syncUserCoinsInRooms(user.id, updated.coins, updated.nickname, updated.avatarId);
       return sendHttpJson(res, 200, { ok: true, user: updated });
+    }
+
+    if (pathname === '/api/achievements' && req.method === 'GET') {
+      const authHeader = req.headers.authorization || '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : urlObj.searchParams.get('token');
+      const user = authStore.getUserByToken(token);
+      if (!user) return sendHttpJson(res, 401, { ok: false, error: '未登录' });
+      return sendHttpJson(res, 200, { ok: true, user: authStore.sanitizeUser(user) });
+    }
+
+    if (pathname === '/api/achievements/claim' && req.method === 'POST') {
+      const authHeader = req.headers.authorization || '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      const user = authStore.getUserByToken(token);
+      if (!user) return sendHttpJson(res, 401, { ok: false, error: '未登录' });
+      const body = await readJsonBody(req);
+      const result = authStore.claimAchievement(user.id, body);
+      roomManager.syncUserCoinsInRooms(user.id, result.user.coins);
+      return sendHttpJson(res, 200, { ok: true, ...result });
     }
 
     if (pathname.startsWith('/api/')) {

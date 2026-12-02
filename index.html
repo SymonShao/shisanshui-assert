@@ -551,6 +551,154 @@
     .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 4px; border-bottom: 1px solid rgba(212, 166, 80, 0.2); }
 
     /* =========================================================================
+       ACHIEVEMENT SYSTEM STYLES (HALL MODAL, RED-DOT BADGE & UNLOCK TOAST)
+       ========================================================================= */
+    .ach-btn-wrap { position: relative; display: inline-flex; align-items: center; }
+    .ach-badge-dot {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ff5f52, #b81d18);
+      border: 1.5px solid #ffe49c;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(184, 29, 24, 0.75);
+      pointer-events: none;
+    }
+    .ach-badge-dot.visible { display: inline-flex; }
+    .ach-title-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(247, 215, 136, 0.14);
+      border: 1px solid rgba(247, 215, 136, 0.48);
+      color: var(--gold-bright);
+    }
+    .ach-summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, rgba(66, 38, 18, 0.78), rgba(28, 17, 11, 0.9));
+      border: 1px solid rgba(247, 215, 136, 0.42);
+      margin-bottom: 12px;
+    }
+    .ach-summary-left { display: flex; flex-direction: column; gap: 6px; min-width: 220px; flex: 1; }
+    .ach-summary-progress {
+      width: 100%;
+      max-width: 340px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .ach-summary-progress > div {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e59b2d, #ffe391);
+    }
+    .ach-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 11px;
+    }
+    .ach-card {
+      position: relative;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(212, 166, 80, 0.28);
+      background: rgba(255, 224, 160, 0.04);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .ach-card.unclaimed {
+      box-shadow: 0 0 18px rgba(247, 215, 136, 0.22);
+      background: linear-gradient(135deg, rgba(84, 48, 18, 0.45), rgba(32, 19, 12, 0.75));
+    }
+    .ach-card.locked { opacity: 0.76; }
+    .ach-icon-box {
+      width: 50px;
+      height: 50px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      background: rgba(16, 10, 7, 0.85);
+      border: 1.5px solid rgba(247, 215, 136, 0.4);
+    }
+    .ach-card.locked .ach-icon-box { filter: grayscale(0.7); }
+    .ach-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .ach-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .ach-card-name { font-size: 15px; font-weight: 700; color: var(--gold-bright); }
+    .ach-rarity-tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700; }
+    .ach-card-desc { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+    .ach-prog-row { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+    .ach-prog-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .ach-prog-bar > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #d8952e, #ffe08a); }
+    .ach-prog-num { font-size: 11px; color: var(--text-cream); white-space: nowrap; }
+    .ach-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+    .ach-reward-pill { font-size: 12px; font-weight: 700; color: #ffe599; }
+    .ach-status-claimed { font-size: 12px; font-weight: 700; color: #8ef5b0; }
+    .ach-status-locked { font-size: 11px; color: #9c8a6e; }
+
+    #achievement-toast-stack {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: min(460px, 92vw);
+    }
+    .ach-toast-item {
+      pointer-events: auto;
+      cursor: pointer;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(64, 34, 14, 0.96), rgba(24, 13, 8, 0.97));
+      border: 1.8px solid #ffd877;
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.85), 0 0 20px rgba(255, 212, 102, 0.3);
+      animation: achToastIn 0.35s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+    }
+    @keyframes achToastIn {
+      from { opacity: 0; transform: translateY(-22px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =========================================================================
        MOBILE PORTRAIT & LANDSCAPE RESPONSIVE ADAPTATIONS
        ========================================================================= */
     @media (max-width: 860px) {
@@ -742,6 +890,7 @@
           <div class="lobby-user-meta">
             <h3>
               <span id="lobby-user-nickname">茶客</span>
+              <span id="lobby-user-title" class="ach-title-pill">🍵 初出茅庐</span>
               <span id="lobby-ws-pill" class="ws-pill">● 实时在线</span>
             </h3>
             <div class="lobby-coins">🪙 茶资：<strong id="lobby-user-coins">200,000</strong> &nbsp;|&nbsp; <span id="lobby-user-stats">0胜 / 0局</span></div>
@@ -751,6 +900,10 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <button id="lobby-quick-match-btn" class="gf-btn primary">⚡ 快速匹配</button>
           <button id="lobby-create-modal-btn" class="gf-btn primary">➕ 创建房间</button>
+          <span class="ach-btn-wrap">
+            <button id="lobby-achievements-btn" class="gf-btn">🏆 成就</button>
+            <span id="lobby-ach-badge" class="ach-badge-dot">0</span>
+          </span>
           <button id="lobby-gallery-btn" class="gf-btn">🎨 素材库</button>
           <button id="lobby-rules-btn" class="gf-btn">📜 规则</button>
           <button id="lobby-logout-btn" class="gf-btn danger">退出</button>
@@ -787,6 +940,9 @@
       </div>
     </div>
   </section>
+
+  <!-- Achievement Unlock Celebration Toast Stack -->
+  <div id="achievement-toast-stack" aria-live="polite"></div>
 
   <!-- Universal Guofeng Modal -->
   <div id="gf-modal" class="gf-modal-backdrop" role="dialog" aria-modal="true">

@@ -1,5 +1,17 @@
 import { SUIT_SYMBOL } from '../engine/ShisanshuiEngine.js';
+import {
+  ACHIEVEMENT_CATEGORIES,
+  ACHIEVEMENT_MAP,
+  RARITY_META,
+  ensureUserAchievementState,
+  applyRoundMetricsToStats,
+  buildAchievementViewData,
+  getUnclaimedAchievementCount
+} from '../engine/Achievements.js';
+import { wsClient } from '../net/WsClient.js';
 import { soundFX } from '../audio/SoundManager.js';
+
+const OFFLINE_ACH_KEY = 'shisanshui_offline_achievements_v1';
 
 /**
  * Web Modal & Asset Gallery Controller (`src/ui/WebOverlay.js`)
@@ -301,6 +313,16 @@ export class WebOverlay {
            </div>`
         : '';
 
+    const achUnlockNote =
+      summary.myNewlyUnlocked?.length > 0
+        ? `<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:rgba(247,215,136,0.14);border:1px solid rgba(255,215,120,0.65);font-size:14px;color:#fff0bd;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+             <span>🏆 <strong>本局解锁新成就：</strong> ${summary.myNewlyUnlocked
+               .map((a) => `${a.icon}【${a.name}】(+${a.rewardCoins.toLocaleString()})`)
+               .join('、')}</span>
+             <button id="settle-open-ach-btn" class="gf-btn primary" style="padding:4px 12px;font-size:12px;">🎁 去领奖励</button>
+           </div>`
+        : '';
+
     const isMatchEnd = roundInfo.current >= roundInfo.total;
     const isSpectator = Boolean(this.getScene()?.isSpectator);
     const isBrokeUser = (window.__WS_CLIENT__?.user?.coins ?? 1) <= 0;
@@ -364,8 +386,14 @@ export class WebOverlay {
         ${baodaoSweepNote}
         ${shootSummary}
         ${brokeSpectatorNote}
+        ${achUnlockNote}
       `,
       footerButtons
+    });
+
+    this.bodyEl.querySelector('#settle-open-ach-btn')?.addEventListener('click', () => {
+      soundFX.playCardClick();
+      this.openAchievementsModal('all');
     });
 
     this.bodyEl.querySelectorAll('.settle-kick-btn').forEach((btn) => {
@@ -471,5 +499,248 @@ export class WebOverlay {
     };
 
     mountGallery(initialTab);
+  }
+
+  // ===========================================================================
+  // ACHIEVEMENT SYSTEM: HALL MODAL, REWARD CLAIMING, TOASTS & OFFLINE STORAGE
+  // ===========================================================================
+  loadOfflineAchievementProfile() {
+    try {
+      const raw = localStorage.getItem(OFFLINE_ACH_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        ensureUserAchievementState(parsed);
+        return parsed;
+      }
+    } catch {
+      // fallback
+    }
+    const fresh = {
+      coins: this.getScene()?.scores?.hero ?? 176800,
+      gamesPlayed: 0,
+      wins: 0,
+      achievements: {},
+      achievementStats: {}
+    };
+    ensureUserAchievementState(fresh);
+    return fresh;
+  }
+
+  saveOfflineAchievementProfile(profile) {
+    try {
+      localStorage.setItem(OFFLINE_ACH_KEY, JSON.stringify(profile));
+    } catch {
+      // ignore quota errors
+    }
+  }
+
+  getActiveAchievementProfile() {
+    if (wsClient.user) {
+      ensureUserAchievementState(wsClient.user);
+      return { isOnline: true, profile: wsClient.user };
+    }
+    return { isOnline: false, profile: this.loadOfflineAchievementProfile() };
+  }
+
+  getUnclaimedCount() {
+    const { profile } = this.getActiveAchievementProfile();
+    return getUnclaimedAchievementCount(profile);
+  }
+
+  recordOfflineRoundAchievements(metrics) {
+    const profile = this.loadOfflineAchievementProfile();
+    profile.coins = Math.max(0, Number(this.getScene()?.scores?.hero ?? profile.coins));
+    profile.gamesPlayed = (profile.gamesPlayed || 0) + 1;
+    if (metrics.isTopWinner) profile.wins = (profile.wins || 0) + 1;
+    const unlocked = applyRoundMetricsToStats(profile, metrics);
+    this.saveOfflineAchievementProfile(profile);
+    this.getScene()?.updateAchievementHudBadge?.();
+    if (unlocked.length > 0) {
+      this.showAchievementUnlockedToasts(unlocked);
+    }
+    return unlocked;
+  }
+
+  claimOfflineAchievement({ achievementId, claimAll = false } = {}) {
+    const profile = this.loadOfflineAchievementProfile();
+    let totalReward = 0;
+    const claimed = [];
+    const tryClaim = (id) => {
+      const def = ACHIEVEMENT_MAP.get(id);
+      const rec = profile.achievements?.[id];
+      if (!def || !rec || rec.claimed) return;
+      rec.claimed = true;
+      rec.claimedAt = Date.now();
+      totalReward += def.rewardCoins;
+      claimed.push(def);
+    };
+    if (claimAll) {
+      Object.keys(profile.achievements || {}).forEach(tryClaim);
+    } else if (achievementId) {
+      tryClaim(achievementId);
+    }
+    if (totalReward > 0) {
+      const scene = this.getScene();
+      if (scene && !scene.isMultiplayer) {
+        scene.scores.hero = (scene.scores.hero || 0) + totalReward;
+        scene.seatWidgets?.bottom?.updateScore(scene.scores.hero);
+        profile.coins = scene.scores.hero;
+      } else {
+        profile.coins = (profile.coins || 0) + totalReward;
+      }
+      const bonusUnlocked = ensureUserAchievementState(profile);
+      this.saveOfflineAchievementProfile(profile);
+      scene?.updateAchievementHudBadge?.();
+      if (bonusUnlocked.length > 0) this.showAchievementUnlockedToasts(bonusUnlocked);
+    }
+    return { claimed, totalReward };
+  }
+
+  showAchievementUnlockedToasts(unlockedList = []) {
+    if (!Array.isArray(unlockedList) || unlockedList.length === 0) return;
+    const stack = document.getElementById('achievement-toast-stack');
+    if (!stack) return;
+    soundFX.playWinGuzheng();
+
+    unlockedList.forEach((ach, idx) => {
+      setTimeout(() => {
+        const toast = document.createElement('div');
+        toast.className = 'ach-toast-item';
+        const rarity = RARITY_META[ach.rarity] || RARITY_META.common;
+        toast.innerHTML = `
+          <div style="font-size:28px;line-height:1;">${ach.icon || '🏆'}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:12px;color:${rarity.color};font-weight:700;letter-spacing:0.5px;">🏆 成就解锁 · ${rarity.label}</div>
+            <div style="font-size:15px;font-weight:800;color:#ffe69b;">【${ach.name}】</div>
+            <div style="font-size:12px;color:#d6c5a3;">点击领取 <strong style="color:#9ef5b8;">+${Number(ach.rewardCoins || 0).toLocaleString()} 金币</strong> 奖励</div>
+          </div>
+          <span class="gf-btn primary" style="padding:4px 10px;font-size:12px;pointer-events:none;">查看</span>
+        `;
+        toast.addEventListener('click', () => {
+          toast.remove();
+          this.openAchievementsModal('all');
+        });
+        stack.appendChild(toast);
+        setTimeout(() => {
+          toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-14px)';
+          setTimeout(() => toast.remove(), 320);
+        }, 4600);
+      }, idx * 240);
+    });
+  }
+
+  openAchievementsModal(initialCategory = 'all') {
+    const mount = (activeCat) => {
+      const { isOnline, profile } = this.getActiveAchievementProfile();
+      const view = buildAchievementViewData(profile);
+      const filtered = activeCat === 'all' ? view.items : view.items.filter((it) => it.category === activeCat);
+      const totalPct = Math.round((view.unlockedCount / Math.max(1, view.totalCount)) * 100);
+
+      const tabsHtml = ACHIEVEMENT_CATEGORIES.map((cat) => {
+        const catItems = cat.id === 'all' ? view.items : view.items.filter((it) => it.category === cat.id);
+        const catUnclaimed = catItems.filter((it) => it.unlocked && !it.claimed).length;
+        const dot = catUnclaimed > 0 ? ` <span style="color:#ff7e70;font-weight:800;">(${catUnclaimed})</span>` : '';
+        return `<button class="gallery-tab ${cat.id === activeCat ? 'active' : ''}" data-ach-cat="${cat.id}">${cat.label}${dot}</button>`;
+      }).join('');
+
+      const cardsHtml = filtered
+        .map((it) => {
+          const rarity = RARITY_META[it.rarity] || RARITY_META.common;
+          const cardStateCls = it.unlocked ? (it.claimed ? 'claimed' : 'unclaimed') : 'locked';
+          const actionHtml =
+            it.unlocked && !it.claimed
+              ? `<button class="gf-btn primary ach-claim-one-btn" data-ach-id="${it.id}" style="padding:4px 12px;font-size:12px;">🎁 领取</button>`
+              : it.claimed
+              ? `<span class="ach-status-claimed">✔ 已领取</span>`
+              : `<span class="ach-status-locked">进行中</span>`;
+
+          return `
+            <div class="ach-card ${cardStateCls}" style="border-color:${it.unlocked ? rarity.border : 'rgba(212,166,80,0.22)'};">
+              <div class="ach-icon-box" style="border-color:${rarity.border};background:${rarity.bg};">${it.icon}</div>
+              <div class="ach-card-body">
+                <div class="ach-card-head">
+                  <span class="ach-card-name">${it.name}</span>
+                  <span class="ach-rarity-tag" style="color:${rarity.color};background:${rarity.bg};border:1px solid ${rarity.border};">${rarity.label}</span>
+                </div>
+                <div class="ach-card-desc">${it.desc}</div>
+                <div class="ach-prog-row">
+                  <div class="ach-prog-bar"><div style="width:${it.pct}%;"></div></div>
+                  <span class="ach-prog-num">${it.progress.toLocaleString()} / ${it.target.toLocaleString()}</span>
+                </div>
+                <div class="ach-card-foot">
+                  <span class="ach-reward-pill">🪙 +${it.rewardCoins.toLocaleString()} 金币</span>
+                  ${actionHtml}
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      const claimAllBtnHtml =
+        view.unclaimedCount > 0
+          ? `<button id="ach-claim-all-btn" class="gf-btn primary" style="padding:8px 16px;font-size:13px;">✨ 一键全领 (${view.unclaimedCount}项 · +${view.unclaimedCoins.toLocaleString()} 金币)</button>`
+          : `<span style="font-size:13px;color:var(--text-muted);">继续对局解锁更多成就与茶资奖励</span>`;
+
+      this.open({
+        title: `🏆 闽江茶楼 · 成就殿堂`,
+        bodyHtml: `
+          <div class="ach-summary-bar">
+            <div class="ach-summary-left">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span class="ach-title-pill" style="color:${view.titleInfo.color};font-size:13px;">${view.titleInfo.badge} 称号：${view.titleInfo.title}</span>
+                <span style="font-size:13px;color:var(--text-cream);">已解锁 <strong style="color:var(--gold-bright);">${view.unlockedCount} / ${view.totalCount}</strong> (${totalPct}%)</span>
+              </div>
+              <div class="ach-summary-progress"><div style="width:${totalPct}%;"></div></div>
+            </div>
+            <div>${claimAllBtnHtml}</div>
+          </div>
+          <div class="gallery-tabs">${tabsHtml}</div>
+          <div class="ach-grid">${cardsHtml}</div>
+        `,
+        footerButtons: [{ label: '关闭成就殿堂', primary: true, onClick: () => this.close() }]
+      });
+
+      this.bodyEl.querySelectorAll('[data-ach-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          soundFX.playCardClick();
+          mount(btn.dataset.achCat);
+        });
+      });
+
+      const handleClaim = async (opts) => {
+        try {
+          if (isOnline) {
+            const res = await wsClient.claimAchievement(opts);
+            soundFX.playWinGuzheng();
+            window.__AUTH_LOBBY_UI__?.renderUserHeader(res.user);
+            this.getScene()?.updateAchievementHudBadge?.();
+            this.getScene()?.showCenterToast(`🎉 已领取成就奖励 +${res.totalReward.toLocaleString()} 金币！`, '#9BF5B4');
+            if (res.bonusUnlocked?.length > 0) {
+              this.showAchievementUnlockedToasts(res.bonusUnlocked);
+            }
+          } else {
+            const res = this.claimOfflineAchievement(opts);
+            if (res.totalReward > 0) {
+              soundFX.playWinGuzheng();
+              this.getScene()?.showCenterToast(`🎉 已领取单机成就奖励 +${res.totalReward.toLocaleString()} 金币！`, '#9BF5B4');
+            }
+          }
+          mount(activeCat);
+        } catch (err) {
+          soundFX.playErrorBuzz();
+          this.getScene()?.showCenterToast(err.message || '领取失败', '#FF8B80');
+        }
+      };
+
+      this.bodyEl.querySelector('#ach-claim-all-btn')?.addEventListener('click', () => handleClaim({ claimAll: true }));
+      this.bodyEl.querySelectorAll('.ach-claim-one-btn').forEach((btn) => {
+        btn.addEventListener('click', () => handleClaim({ achievementId: btn.dataset.achId }));
+      });
+    };
+
+    mount(initialCategory);
   }
 }

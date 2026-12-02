@@ -1244,20 +1244,46 @@ export class RoomManager {
 
     const settlement = settleFourPlayerRound(playersMap, room.baseStake, mode);
     const updatedScores = {};
+    const unlockedBySeat = {};
+    const unlockedNotifications = [];
 
     for (const sIdx of room.activeSeatIndices) {
       const key = `seat_${sIdx}`;
       const seat = room.seats[sIdx];
       if (!seat) continue;
-      const delta = settlement.results[key].coinDelta;
+      const res = settlement.results[key];
+      const delta = res.coinDelta;
       const isTopWinner = settlement.topWinner === key;
 
       // Credit/debit real user account EVEN IF they disconnected mid-round (`originalUserId`)! Zero lost coins!
       const realAccountUserId = seat.originalUserId || (!seat.isBot ? seat.userId : null);
       if (realAccountUserId) {
-        const newCoins = this.authStore.adjustCoinsAndStats(realAccountUserId, delta, isTopWinner);
-        seat.coins = newCoins ?? Math.max(0, seat.coins + delta);
+        const rec = this.authStore.recordRoundResult(realAccountUserId, {
+          coinDelta: delta,
+          netWater: res.netWater,
+          isTopWinner,
+          shotOthers: res.shotOthers || 0,
+          isHomerun: settlement.homerunWinner === key,
+          isFoul: Boolean(res.evals?.isFoul),
+          isSurrendered: Boolean(res.evals?.isSurrendered),
+          usedSpecial: Boolean(res.evals?.special),
+          headCategory: res.evals?.head?.category || 0,
+          midCategory: res.evals?.mid?.category || 0,
+          tailCategory: res.evals?.tail?.category || 0
+        });
+        seat.coins = rec ? rec.coins : Math.max(0, seat.coins + delta);
         updatedScores[key] = seat.coins;
+        if (rec && rec.newlyUnlocked?.length > 0) {
+          unlockedBySeat[key] = rec.newlyUnlocked;
+          unlockedNotifications.push({
+            userId: realAccountUserId,
+            unlocked: rec.newlyUnlocked,
+            user: rec.user
+          });
+        } else if (rec?.user) {
+          // Keep client's achievement stats & progress up to date even when no new badge unlocked
+          this.sendToUser(realAccountUserId, 'USER_SYNC', { user: rec.user });
+        }
       } else {
         seat.coins = Math.max(0, seat.coins + delta);
         if (seat.coins < 20000) seat.coins += 100000;
@@ -1305,6 +1331,7 @@ export class RoomManager {
       brokeSpectatorNicknames: brokeSpectators.map((b) => b.nickname),
       brokeSpectatorSeats: brokeSpectators.map((b) => b.seatIndex),
       brokeSpectatorUserIds: brokeSpectators.map((b) => b.userId),
+      unlockedBySeat,
       seatsSnapshot
     };
 
@@ -1319,6 +1346,41 @@ export class RoomManager {
         this.broadcastToRoom(room, 'PLAYERS_MOVED_TO_SPECTATOR', { players: brokeSpectators });
       }
       this.broadcastLobby();
+    }
+
+    // Push real-time achievement unlock notifications to each qualifying player!
+    for (const note of unlockedNotifications) {
+      this.sendToUser(note.userId, 'ACHIEVEMENT_UNLOCKED', {
+        unlocked: note.unlocked,
+        user: note.user
+      });
+    }
+  }
+
+  /**
+   * Synchronizes updated coins/profile into any room the user is currently seated in or spectating
+   * (e.g. after claiming an achievement coin reward or relief supply!).
+   */
+  syncUserCoinsInRooms(userId, newCoins, nickname = null, avatarId = null) {
+    const room = this.getRoomOfUser(userId);
+    if (!room) return;
+    let changed = false;
+    const seat = room.seats.find((s) => s && s.userId === userId);
+    if (seat) {
+      seat.coins = newCoins;
+      if (nickname) seat.nickname = nickname;
+      if (avatarId) seat.avatarId = avatarId;
+      changed = true;
+    }
+    if (room.spectators.has(userId)) {
+      const sp = room.spectators.get(userId);
+      sp.coins = newCoins;
+      if (nickname) sp.nickname = nickname;
+      if (avatarId) sp.avatarId = avatarId;
+      changed = true;
+    }
+    if (changed) {
+      this.broadcastRoomState(room);
     }
   }
 
