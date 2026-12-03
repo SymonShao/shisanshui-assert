@@ -694,10 +694,11 @@
     }
     .ach-prog-bar > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #d8952e, #ffe08a); }
     .ach-prog-num { font-size: 11px; color: var(--text-cream); white-space: nowrap; }
-    .ach-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
-    .ach-reward-pill { font-size: 12px; font-weight: 700; color: #ffe599; }
-    .ach-status-claimed { font-size: 12px; font-weight: 700; color: #8ef5b0; }
-    .ach-status-locked { font-size: 11px; color: #9c8a6e; }
+    .ach-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; flex-wrap: nowrap; }
+    .ach-reward-pill { font-size: 12px; font-weight: 700; color: #ffe599; white-space: nowrap; }
+    .ach-claim-one-btn, .ach-equip-title-btn { white-space: nowrap; flex-shrink: 0; }
+    .ach-status-claimed { font-size: 12px; font-weight: 700; color: #8ef5b0; white-space: nowrap; }
+    .ach-status-locked { font-size: 11px; color: #9c8a6e; white-space: nowrap; }
 
     #achievement-toast-stack {
       position: fixed;

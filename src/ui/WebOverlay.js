@@ -63,6 +63,7 @@ export class WebOverlay {
     });
 
     this.backdrop.classList.add('open');
+    if (this.bodyEl) this.bodyEl.scrollTop = 0;
     window.__MOBILE_ADAPTER__?.refreshLayout();
   }
 
