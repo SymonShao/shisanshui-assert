@@ -701,21 +701,26 @@
 
     #achievement-toast-stack {
       position: fixed;
-      top: 16px;
       left: 50%;
-      transform: translateX(-50%);
+      top: 50%;
+      width: 100vw;
+      height: 100dvh;
+      transform: translate(-50%, -50%);
+      transform-origin: center center;
+      padding: 14px 12px 0;
+      box-sizing: border-box;
       z-index: 150;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: flex-start;
       gap: 8px;
       pointer-events: none;
-      width: min(460px, 92vw);
     }
     .ach-toast-item {
       pointer-events: auto;
       cursor: pointer;
-      width: 100%;
+      width: min(460px, 90%);
       display: flex;
       align-items: center;
       gap: 12px;
@@ -791,9 +796,20 @@
       .settle-table th, .settle-table td { padding: 5px 6px; }
       .water-pos, .water-neg { font-size: 13px; }
       .badge-tag { font-size: 10px; padding: 1px 5px; }
+      .ach-summary-bar { padding: 8px 10px; gap: 8px; margin-bottom: 8px; }
+      .ach-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+      .ach-card { padding: 9px 10px; gap: 9px; }
+      .ach-icon-box { width: 40px; height: 40px; font-size: 21px; }
+      .ach-card-name { font-size: 13.5px; }
+      .ach-card-desc { font-size: 11.5px; }
+      .title-wall-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+      .gallery-tabs { gap: 6px; margin-bottom: 10px; }
+      .gallery-tab { padding: 4px 10px; font-size: 12px; }
+      #achievement-toast-stack { padding: 8px 10px 0; gap: 6px; }
+      .ach-toast-item { width: min(420px, 88%); padding: 8px 12px; gap: 9px; border-radius: 12px; }
     }
   </style>
-  <script type="module" crossorigin src="./assets/index-B456GdT_.js"></script>
+  <script type="module" crossorigin src="./assets/index-DCiGD8Lt.js"></script>
 </head>
 <body>
   <!-- Rotatable 16:9 Table Stage -->

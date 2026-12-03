@@ -317,11 +317,17 @@ export class WebOverlay {
 
     const achUnlockNote =
       summary.myNewlyUnlocked?.length > 0
-        ? `<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:rgba(247,215,136,0.14);border:1px solid rgba(255,215,120,0.65);font-size:14px;color:#fff0bd;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-             <span>🏆 <strong>本局解锁新成就：</strong> ${summary.myNewlyUnlocked
-               .map((a) => `${a.icon}【${a.name}】(+${a.rewardCoins.toLocaleString()})`)
-               .join('、')}</span>
-             <button id="settle-open-ach-btn" class="gf-btn primary" style="padding:4px 12px;font-size:12px;">🎁 去领奖励</button>
+        ? `<div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:rgba(247,215,136,0.14);border:1px solid rgba(255,215,120,0.65);font-size:13.5px;color:#fff0bd;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+             <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:220px;">
+               <div>🏆 <strong>本局解锁新成就：</strong></div>
+               ${summary.myNewlyUnlocked
+                 .map((a) => {
+                   const desc = a.desc || ACHIEVEMENT_MAP.get(a.id)?.desc || '';
+                   return `<div style="font-size:12.5px;line-height:1.45;">• ${a.icon || '🏆'} <strong>【${a.name}】</strong>${desc ? `：${desc}` : ''} <span style="color:#9ef5b8;font-weight:700;">(+${Number(a.rewardCoins || 0).toLocaleString()} 金币)</span></div>`;
+                 })
+                 .join('')}
+             </div>
+             <button id="settle-open-ach-btn" class="gf-btn primary" style="padding:5px 13px;font-size:12px;">🎁 去领奖励</button>
            </div>`
         : '';
 
@@ -609,6 +615,7 @@ export class WebOverlay {
     if (!Array.isArray(unlockedList) || unlockedList.length === 0) return;
     const stack = document.getElementById('achievement-toast-stack');
     if (!stack) return;
+    window.__MOBILE_ADAPTER__?.refreshLayout();
     soundFX.playWinGuzheng();
 
     unlockedList.forEach((ach, idx) => {
@@ -616,18 +623,23 @@ export class WebOverlay {
         const toast = document.createElement('div');
         toast.className = 'ach-toast-item';
         const rarity = RARITY_META[ach.rarity] || RARITY_META.common;
+        const descTxt = ach.desc || ACHIEVEMENT_MAP.get(ach.id)?.desc || '';
+        const descLine = descTxt
+          ? `<div class="ach-toast-desc" style="font-size:12.5px;color:#f5ead4;line-height:1.38;margin-top:2px;">${descTxt}</div>`
+          : '';
         const titleGrantLine = ach.grantTitle
-          ? `<div style="font-size:12px;color:${ach.grantTitle.color};font-weight:700;">🎖️ 荣获限定称号：【${ach.grantTitle.badge} ${ach.grantTitle.title}】</div>`
+          ? `<div style="font-size:12px;color:${ach.grantTitle.color};font-weight:700;margin-top:2px;">🎖️ 荣获限定称号：【${ach.grantTitle.badge} ${ach.grantTitle.title}】</div>`
           : '';
         toast.innerHTML = `
-          <div style="font-size:28px;line-height:1;">${ach.icon || '🏆'}</div>
+          <div style="font-size:28px;line-height:1;flex-shrink:0;">${ach.icon || '🏆'}</div>
           <div style="flex:1;min-width:0;">
-            <div style="font-size:12px;color:${rarity.color};font-weight:700;letter-spacing:0.5px;">🏆 成就解锁 · ${rarity.label}</div>
-            <div style="font-size:15px;font-weight:800;color:#ffe69b;">【${ach.name}】</div>
+            <div style="font-size:11.5px;color:${rarity.color};font-weight:700;letter-spacing:0.5px;">🏆 成就解锁 · ${rarity.label}</div>
+            <div style="font-size:14.5px;font-weight:800;color:#ffe69b;">【${ach.name}】</div>
+            ${descLine}
             ${titleGrantLine}
-            <div style="font-size:12px;color:#d6c5a3;">点击领取 <strong style="color:#9ef5b8;">+${Number(ach.rewardCoins || 0).toLocaleString()} 金币</strong> 奖励</div>
+            <div style="font-size:11.5px;color:#d6c5a3;margin-top:2px;">点击领取 <strong style="color:#9ef5b8;">+${Number(ach.rewardCoins || 0).toLocaleString()} 金币</strong> 奖励</div>
           </div>
-          <span class="gf-btn primary" style="padding:4px 10px;font-size:12px;pointer-events:none;">查看</span>
+          <span class="gf-btn primary" style="padding:4px 10px;font-size:12px;pointer-events:none;flex-shrink:0;">查看</span>
         `;
         toast.addEventListener('click', () => {
           toast.remove();
@@ -639,7 +651,7 @@ export class WebOverlay {
           toast.style.opacity = '0';
           toast.style.transform = 'translateY(-14px)';
           setTimeout(() => toast.remove(), 320);
-        }, 5000);
+        }, 5600);
       }, idx * 240);
     });
   }

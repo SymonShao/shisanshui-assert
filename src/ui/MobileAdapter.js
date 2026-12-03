@@ -13,6 +13,7 @@ export class MobileAdapter {
     this.stageEl = document.getElementById('table-viewport-stage');
     this.containerEl = document.getElementById('game-container');
     this.modalEl = document.getElementById('gf-modal');
+    this.toastStackEl = document.getElementById('achievement-toast-stack');
     this.isRotatedPortrait = false;
 
     this.installInputTransformHook();
@@ -63,7 +64,7 @@ export class MobileAdapter {
         : 'translate(-50%, -50%)';
     }
 
-    // Center `#gf-modal` using exact `visualViewport` pixel coordinates so settlement/rules modals
+    // Center `#gf-modal` using exact `visualViewport` pixel coordinates so settlement/rules/achievement modals
     // are 100% dead-center on iOS Safari, WeChat, and Android browsers (immune to 100vh address-bar bugs)!
     if (this.modalEl) {
       this.modalEl.style.left = `${cx}px`;
@@ -73,6 +74,18 @@ export class MobileAdapter {
       this.modalEl.style.width = `${stageW}px`;
       this.modalEl.style.height = `${stageH}px`;
       this.modalEl.style.transform = shouldRotate
+        ? 'translate(-50%, -50%) rotate(90deg)'
+        : 'translate(-50%, -50%)';
+    }
+
+    // Keep `#achievement-toast-stack` strictly locked to the same orientation & visualViewport as table/modal!
+    // In Portrait Lobby: upright 0deg at top-center; on Portrait Table: rotated +90deg at top-center of landscape table!
+    if (this.toastStackEl) {
+      this.toastStackEl.style.left = `${cx}px`;
+      this.toastStackEl.style.top = `${cy}px`;
+      this.toastStackEl.style.width = `${stageW}px`;
+      this.toastStackEl.style.height = `${stageH}px`;
+      this.toastStackEl.style.transform = shouldRotate
         ? 'translate(-50%, -50%) rotate(90deg)'
         : 'translate(-50%, -50%)';
     }
