@@ -3,7 +3,8 @@
 ## 1. 一键启动全栈联机服务
 
 ```bash
-cd /Users/simon/Downloads/shisanshui-assert
+# 安装依赖
+npm install
 
 # 方式 A：生产一体化服务（单端口同时承载 HTTP 前端 + REST 认证 + WebSocket 实时通信）
 npm start
