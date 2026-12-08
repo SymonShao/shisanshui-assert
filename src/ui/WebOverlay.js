@@ -14,6 +14,15 @@ import { wsClient } from '../net/WsClient.js';
 import { soundFX } from '../audio/SoundManager.js';
 
 const OFFLINE_ACH_KEY = 'shisanshui_offline_achievements_v1';
+const OFFLINE_FEEDBACK_KEY = 'shisanshui_offline_feedback_v1';
+
+const FEEDBACK_CATS = [
+  { id: 'bug', label: '🐛 Bug 反馈' },
+  { id: 'feature', label: '💡 功能建议' },
+  { id: 'rules', label: '⚖️ 规则探讨' },
+  { id: 'ui', label: '🎨 界面/手感' },
+  { id: 'other', label: '💬 其他吐槽' }
+];
 
 /**
  * Web Modal & Asset Gallery Controller (`src/ui/WebOverlay.js`)
@@ -865,5 +874,307 @@ export class WebOverlay {
     };
 
     mount(initialCategory);
+  }
+
+  escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  collectFeedbackClientMeta() {
+    const authOpen = document.getElementById('auth-screen')?.classList.contains('active');
+    const lobbyOpen = document.getElementById('lobby-screen')?.classList.contains('active');
+    const scene = this.getScene();
+    const room = window.__AUTH_LOBBY_UI__?.currentRoom || null;
+    const view = authOpen
+      ? '登录页'
+      : lobbyOpen
+      ? '联机大厅'
+      : scene?.isMultiplayer
+      ? '联机牌桌'
+      : '单机牌桌';
+    return {
+      view,
+      roomId: room?.id || '',
+      roomMode: room ? `${room.ruleMode || 'classic'}/${room.maxSeats || 4}人` : '',
+      viewport: `${window.innerWidth}x${window.innerHeight}`,
+      isMobileRotated: Boolean(window.__MOBILE_ADAPTER__?.isRotatedPortrait),
+      userAgent: (navigator.userAgent || '').slice(0, 160)
+    };
+  }
+
+  formatFeedbackTime(ts) {
+    if (!ts) return '';
+    try {
+      const d = new Date(ts);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    } catch {
+      return '';
+    }
+  }
+
+  saveLocalFeedbackBackup(entry) {
+    try {
+      const raw = localStorage.getItem(OFFLINE_FEEDBACK_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      arr.unshift(entry);
+      localStorage.setItem(OFFLINE_FEEDBACK_KEY, JSON.stringify(arr.slice(0, 50)));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  loadLocalFeedbackBackup() {
+    try {
+      const raw = localStorage.getItem(OFFLINE_FEEDBACK_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+
+  openFeedbackModal(initialTab = 'submit') {
+    let activeTab = initialTab === 'history' ? 'history' : 'submit';
+    let selectedCategory = 'feature';
+    let historyScope = wsClient.token ? 'mine' : 'all';
+    let draftContent = '';
+    let draftContact = '';
+    let includeMeta = true;
+    let submitting = false;
+
+    const mount = (flashMsg = '', flashType = '') => {
+      const tabsHtml = `
+        <div class="gallery-tabs">
+          <button class="gallery-tab ${activeTab === 'submit' ? 'active' : ''}" data-fb-tab="submit">✍️ 提交反馈</button>
+          <button class="gallery-tab ${activeTab === 'history' ? 'active' : ''}" data-fb-tab="history">📜 反馈记录</button>
+        </div>
+      `;
+
+      if (activeTab === 'submit') {
+        const meta = this.collectFeedbackClientMeta();
+        const catBtnsHtml = FEEDBACK_CATS.map(
+          (c) =>
+            `<button type="button" class="fb-cat-pill ${selectedCategory === c.id ? 'active' : ''}" data-fb-cat="${c.id}">${c.label}</button>`
+        ).join('');
+
+        this.open({
+          title: '📮 闽江茶楼 · 意见反馈箱',
+          bodyHtml: `
+            ${tabsHtml}
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">
+              无论是发现牌型/界面 Bug、想加新玩法（如马牌、癞子、新成就），还是手感优化建议，都欢迎随时告诉我们，所有反馈都会完整保存并逐条查看！
+            </p>
+            <div style="font-size:13px;color:var(--gold-bright);margin-bottom:6px;font-weight:600;">1. 选择反馈类型</div>
+            <div class="fb-cat-row">${catBtnsHtml}</div>
+            <div style="font-size:13px;color:var(--gold-bright);margin-bottom:6px;font-weight:600;">2. 详细描述（必填）</div>
+            <textarea id="fb-content-input" class="fb-textarea" maxlength="1000" placeholder="请尽量说明遇到的情况、期望的玩法或优化建议（例如：在手机竖屏理牌时… / 希望增加马牌规则…）">${this.escapeHtml(draftContent)}</textarea>
+            <div class="fb-meta-row">
+              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                <input id="fb-include-meta" type="checkbox" ${includeMeta ? 'checked' : ''} />
+                <span>附带当前场景与屏幕信息（${this.escapeHtml(meta.view)} · ${this.escapeHtml(meta.viewport)}${meta.roomId ? ` · 房号${this.escapeHtml(meta.roomId)}` : ''}）</span>
+              </label>
+              <span id="fb-char-count">${draftContent.length} / 1000</span>
+            </div>
+            <div style="margin-top:11px;">
+              <label for="fb-contact-input" style="display:block;font-size:13px;color:var(--gold-bright);margin-bottom:5px;font-weight:600;">3. 联系方式或称呼（选填）</label>
+              <input id="fb-contact-input" class="gf-input" type="text" maxlength="100" placeholder="微信号 / 邮箱 / 备注昵称（仅开发者可见，方便回访沟通）" value="${this.escapeHtml(draftContact)}" />
+            </div>
+            <div id="fb-form-msg" class="fb-msg ${flashType}">${this.escapeHtml(flashMsg)}</div>
+          `,
+          footerButtons: [
+            { label: '关闭', primary: false, onClick: () => this.close() },
+            {
+              label: '📮 提交反馈',
+              primary: true,
+              onClick: async () => {
+                if (submitting) return;
+                const contentEl = this.bodyEl.querySelector('#fb-content-input');
+                const contactEl = this.bodyEl.querySelector('#fb-contact-input');
+                const metaEl = this.bodyEl.querySelector('#fb-include-meta');
+                const msgEl = this.bodyEl.querySelector('#fb-form-msg');
+                draftContent = (contentEl?.value || '').trim();
+                draftContact = (contactEl?.value || '').trim();
+                includeMeta = Boolean(metaEl?.checked);
+
+                if (draftContent.length < 2) {
+                  soundFX.playErrorBuzz();
+                  if (msgEl) {
+                    msgEl.className = 'fb-msg err';
+                    msgEl.textContent = '请至少输入 2 个字的反馈内容再提交～';
+                  }
+                  contentEl?.focus();
+                  return;
+                }
+
+                submitting = true;
+                if (msgEl) {
+                  msgEl.className = 'fb-msg';
+                  msgEl.textContent = '正在提交至茶楼意见箱…';
+                }
+
+                const payload = {
+                  category: selectedCategory,
+                  content: draftContent,
+                  contact: draftContact,
+                  clientMeta: includeMeta ? this.collectFeedbackClientMeta() : null
+                };
+
+                try {
+                  const res = await wsClient.submitFeedback(payload);
+                  soundFX.playWinGuzheng();
+                  if (res?.feedback) this.saveLocalFeedbackBackup(res.feedback);
+                  draftContent = '';
+                  submitting = false;
+                  this.getScene()?.showCenterToast?.('📮 感谢反馈！已收录至茶楼意见箱', '#9BF5B4');
+                  mount('✅ 感谢您的宝贵反馈！已成功提交并收录，我们会认真查看并持续优化。', 'ok');
+                } catch (err) {
+                  submitting = false;
+                  const isNetFail = /Failed to fetch|NetworkError|Load failed/i.test(err?.message || '');
+                  if (isNetFail) {
+                    const catObj = FEEDBACK_CATS.find((c) => c.id === selectedCategory) || FEEDBACK_CATS[4];
+                    this.saveLocalFeedbackBackup({
+                      id: `local_${Date.now()}`,
+                      category: selectedCategory,
+                      categoryLabel: catObj.label,
+                      content: draftContent,
+                      contact: draftContact,
+                      nickname: wsClient.user?.nickname || '本地茶客',
+                      createdAt: Date.now()
+                    });
+                    draftContent = '';
+                    soundFX.playCardPlace();
+                    mount('⚠ 当前暂未连上服务器，已为您暂存到本地记录中。', 'ok');
+                  } else {
+                    soundFX.playErrorBuzz();
+                    if (msgEl) {
+                      msgEl.className = 'fb-msg err';
+                      msgEl.textContent = err?.message || '提交失败，请稍后重试';
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        });
+
+        this.bodyEl.querySelectorAll('[data-fb-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            soundFX.playCardClick();
+            draftContent = this.bodyEl.querySelector('#fb-content-input')?.value || '';
+            draftContact = this.bodyEl.querySelector('#fb-contact-input')?.value || '';
+            includeMeta = Boolean(this.bodyEl.querySelector('#fb-include-meta')?.checked);
+            activeTab = btn.dataset.fbTab;
+            mount();
+          });
+        });
+
+        this.bodyEl.querySelectorAll('[data-fb-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            soundFX.playCardClick();
+            selectedCategory = btn.dataset.fbCat;
+            this.bodyEl.querySelectorAll('[data-fb-cat]').forEach((el) => {
+              el.classList.toggle('active', el.dataset.fbCat === selectedCategory);
+            });
+          });
+        });
+
+        const contentInput = this.bodyEl.querySelector('#fb-content-input');
+        const charCountEl = this.bodyEl.querySelector('#fb-char-count');
+        contentInput?.addEventListener('input', () => {
+          draftContent = contentInput.value;
+          if (charCountEl) charCountEl.textContent = `${draftContent.length} / 1000`;
+        });
+      } else {
+        this.open({
+          title: '📮 闽江茶楼 · 意见反馈箱',
+          bodyHtml: `
+            ${tabsHtml}
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="fb-cat-pill ${historyScope === 'mine' ? 'active' : ''}" data-fb-scope="mine">我的提交</button>
+                <button type="button" class="fb-cat-pill ${historyScope === 'all' ? 'active' : ''}" data-fb-scope="all">全部茶友反馈</button>
+              </div>
+              <span id="fb-total-hint" style="font-size:12px;color:var(--text-muted);">正在加载反馈记录…</span>
+            </div>
+            <div id="fb-history-list" class="fb-list">
+              <div class="fb-empty">正在读取茶楼意见箱…</div>
+            </div>
+          `,
+          footerButtons: [
+            { label: '✍️ 再写一条反馈', primary: false, onClick: () => { activeTab = 'submit'; mount(); } },
+            { label: '关闭', primary: true, onClick: () => this.close() }
+          ]
+        });
+
+        this.bodyEl.querySelectorAll('[data-fb-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            soundFX.playCardClick();
+            activeTab = btn.dataset.fbTab;
+            mount();
+          });
+        });
+
+        this.bodyEl.querySelectorAll('[data-fb-scope]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            soundFX.playCardClick();
+            historyScope = btn.dataset.fbScope;
+            mount();
+          });
+        });
+
+        const listEl = this.bodyEl.querySelector('#fb-history-list');
+        const totalHintEl = this.bodyEl.querySelector('#fb-total-hint');
+        const renderItems = (items, totalCount) => {
+          if (totalHintEl) {
+            totalHintEl.textContent = `茶楼累计已收录 ${Number(totalCount || items.length)} 条玩家反馈`;
+          }
+          if (!listEl) return;
+          if (!items || items.length === 0) {
+            listEl.innerHTML = `<div class="fb-empty">${
+              historyScope === 'mine' ? '您暂未提交过反馈，欢迎切回「提交反馈」畅所欲言～' : '意见箱目前空空如也，来做第一个建言献策的茶友吧！'
+            }</div>`;
+            return;
+          }
+          listEl.innerHTML = items
+            .map((it) => {
+              const catLabel = this.escapeHtml(it.categoryLabel || '💬 反馈');
+              const nick = this.escapeHtml(it.nickname || '茶楼访客');
+              const timeTxt = this.escapeHtml(this.formatFeedbackTime(it.createdAt));
+              const contentHtml = this.escapeHtml(it.content);
+              return `
+                <div class="fb-item">
+                  <div class="fb-item-head">
+                    <span><span class="badge-tag" style="margin-left:0;margin-right:6px;">${catLabel}</span><strong style="color:var(--gold-bright);">${nick}</strong></span>
+                    <span>${timeTxt}</span>
+                  </div>
+                  <div class="fb-item-content">${contentHtml}</div>
+                </div>
+              `;
+            })
+            .join('');
+        };
+
+        wsClient
+          .fetchFeedbackList({ mine: historyScope === 'mine', limit: 60 })
+          .then((res) => {
+            let items = res.items || [];
+            if (historyScope === 'mine' && !wsClient.token && items.length === 0) {
+              items = this.loadLocalFeedbackBackup();
+            }
+            renderItems(items, res.stats?.total ?? items.length);
+          })
+          .catch(() => {
+            const localItems = this.loadLocalFeedbackBackup();
+            renderItems(localItems, localItems.length);
+          });
+      }
+    };
+
+    mount();
   }
 }

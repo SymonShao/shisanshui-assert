@@ -1754,7 +1754,8 @@ export class ShisanshuiScene extends Phaser.Scene {
         window.__WEB_OVERLAY__?.isOpen() ||
         document.getElementById('auth-screen')?.classList.contains('active') ||
         document.getElementById('lobby-screen')?.classList.contains('active') ||
-        document.activeElement?.tagName === 'INPUT'
+        document.activeElement?.tagName === 'INPUT' ||
+        document.activeElement?.tagName === 'TEXTAREA'
       ) {
         return;
       }
@@ -2761,7 +2762,7 @@ export class ShisanshuiScene extends Phaser.Scene {
 
     // Real-time WebSocket Ping indicator in upper right
     this.netStatusTxt = this.add
-      .text(1476, 52, '● 联机 12ms', {
+      .text(1412, 52, '● 联机 12ms', {
         fontFamily: '"PingFang SC", sans-serif',
         fontSize: '15px',
         color: '#88F2A6',
@@ -2773,15 +2774,16 @@ export class ShisanshuiScene extends Phaser.Scene {
       .setVisible(false);
 
     const topBtns = [
-      { glyph: '🏆', label: '成就', x: 1598, isEmoji: true, onClick: () => window.__WEB_OVERLAY__?.openAchievementsModal('all') },
-      { glyph: 'i', label: '规则', x: 1690, onClick: () => window.__WEB_OVERLAY__?.openRulesModal() },
-      { glyph: '?', label: '帮助', x: 1782, onClick: () => window.__WEB_OVERLAY__?.openHelpModal() },
+      { glyph: '🏆', label: '成就', x: 1536, isEmoji: true, onClick: () => window.__WEB_OVERLAY__?.openAchievementsModal('all') },
+      { glyph: '📮', label: '反馈', x: 1620, isEmoji: true, onClick: () => window.__WEB_OVERLAY__?.openFeedbackModal('submit') },
+      { glyph: 'i', label: '规则', x: 1704, onClick: () => window.__WEB_OVERLAY__?.openRulesModal() },
+      { glyph: '?', label: '帮助', x: 1788, onClick: () => window.__WEB_OVERLAY__?.openHelpModal() },
       { glyph: '⚙', label: '设置', x: 1872, onClick: () => window.__WEB_OVERLAY__?.openSettingsModal() }
     ];
     topBtns.forEach((b) => {
       const btn = this.add
         .image(b.x, 52, 'game_ui_atlas', 'btn_circle_hud')
-        .setScale(0.96)
+        .setScale(0.94)
         .setDepth(depth)
         .setInteractive({ useHandCursor: true });
       this.add
@@ -2797,16 +2799,23 @@ export class ShisanshuiScene extends Phaser.Scene {
         .text(b.x, 66, b.label, { fontFamily: '"PingFang SC", sans-serif', fontSize: '15px', color: '#D7DEE8' })
         .setOrigin(0.5)
         .setDepth(depth + 1);
-      btn.on('pointerover', () => btn.setScale(1.04));
-      btn.on('pointerout', () => btn.setScale(0.96));
+      btn.on('pointerover', () => btn.setScale(1.02));
+      btn.on('pointerout', () => btn.setScale(0.94));
       btn.on('pointerdown', () => {
+        if (
+          window.__WEB_OVERLAY__?.isOpen() ||
+          document.getElementById('auth-screen')?.classList.contains('active') ||
+          document.getElementById('lobby-screen')?.classList.contains('active')
+        ) {
+          return;
+        }
         soundFX.playCardClick();
         b.onClick();
       });
     });
 
     // Unclaimed achievement red-dot badge on the top-right 🏆 HUD button
-    this.achHudBadge = this.add.container(1624, 24).setDepth(depth + 3).setVisible(false);
+    this.achHudBadge = this.add.container(1562, 24).setDepth(depth + 3).setVisible(false);
     const achDot = this.add.graphics();
     achDot.fillStyle(0xd9261c, 1);
     achDot.fillCircle(0, 0, 12);

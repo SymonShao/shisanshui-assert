@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { AuthStore } from './AuthStore.mjs';
+import { FeedbackStore } from './FeedbackStore.mjs';
 import { RoomManager } from './RoomManager.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,6 +37,10 @@ const MIME_TYPES = {
 
 const authStore = new AuthStore();
 await authStore.init();
+
+const feedbackStore = new FeedbackStore();
+await feedbackStore.init();
+const FEEDBACK_ADMIN_KEY = process.env.SHISANSHUI_ADMIN_KEY || 'shisanshui2026';
 
 // Connected WebSocket clients: userId -> Set<WebSocket>
 const clientsByUser = new Map();
@@ -122,7 +127,11 @@ async function tryServeStatic(reqPath, res) {
       if (stat.isFile()) {
         const ext = path.extname(full).toLowerCase();
         const buf = await fs.readFile(full);
-        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+        const headers = { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' };
+        if (ext === '.html') {
+          headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+        }
+        res.writeHead(200, headers);
         res.end(buf);
         return true;
       }
@@ -133,7 +142,10 @@ async function tryServeStatic(reqPath, res) {
   // SPA fallback to dist/index.html
   try {
     const html = await fs.readFile(path.join(DIST_DIR, 'index.html'));
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-cache, no-store, must-revalidate'
+    });
     res.end(html);
     return true;
   } catch {
@@ -227,6 +239,75 @@ const server = http.createServer(async (req, res) => {
       const body = await readJsonBody(req);
       const updated = authStore.equipTitle(user.id, body.titleId);
       return sendHttpJson(res, 200, { ok: true, user: updated });
+    }
+
+    if (pathname === '/api/feedback' && req.method === 'POST') {
+      const authHeader = req.headers.authorization || '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      const user = token ? authStore.getUserByToken(token) : null;
+      const body = await readJsonBody(req);
+      const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+      const ip = forwarded || req.socket?.remoteAddress || '';
+      const entry = await feedbackStore.addFeedback({
+        category: body.category,
+        content: body.content,
+        contact: body.contact,
+        clientMeta: body.clientMeta,
+        user,
+        ip
+      });
+      return sendHttpJson(res, 200, {
+        ok: true,
+        feedback: feedbackStore.sanitizeMine(entry),
+        stats: feedbackStore.getStats()
+      });
+    }
+
+    if (pathname === '/api/feedback' && req.method === 'GET') {
+      const authHeader = req.headers.authorization || '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : urlObj.searchParams.get('token');
+      const user = token ? authStore.getUserByToken(token) : null;
+      const mine = urlObj.searchParams.get('mine') === '1';
+      const category = urlObj.searchParams.get('category') || 'all';
+      const limit = Number(urlObj.searchParams.get('limit') || 60);
+      const stats = feedbackStore.getStats();
+      if (mine) {
+        return sendHttpJson(res, 200, {
+          ok: true,
+          stats,
+          items: user ? feedbackStore.listByUser(user.id, { limit }) : []
+        });
+      }
+      return sendHttpJson(res, 200, {
+        ok: true,
+        stats,
+        items: feedbackStore.listPublic({ category, limit })
+      });
+    }
+
+    if (pathname === '/api/feedback/export' && req.method === 'GET') {
+      const key = urlObj.searchParams.get('key') || req.headers['x-admin-key'] || '';
+      if (key !== FEEDBACK_ADMIN_KEY) {
+        return sendHttpJson(res, 403, { ok: false, error: '无权查看完整反馈导出，请提供正确的 key 参数' });
+      }
+      const category = urlObj.searchParams.get('category') || 'all';
+      const format = (urlObj.searchParams.get('format') || 'json').toLowerCase();
+      const items = feedbackStore.listRawAll({ category, limit: 5000 });
+      if (format === 'csv') {
+        const csv = feedbackStore.toCsv(items);
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="shisanshui-feedback.csv"',
+          'Cache-Control': 'no-cache'
+        });
+        res.end(csv);
+        return;
+      }
+      return sendHttpJson(res, 200, {
+        ok: true,
+        stats: feedbackStore.getStats(),
+        items
+      });
     }
 
     if (pathname.startsWith('/api/')) {

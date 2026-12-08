@@ -155,6 +155,11 @@ export class AuthLobbyUI {
       this.hideAllScreens();
       this.getScene()?.enterOfflineMode();
     });
+
+    document.getElementById('auth-feedback-btn')?.addEventListener('click', () => {
+      soundFX.playCardClick();
+      this.overlay.openFeedbackModal('submit');
+    });
   }
 
   bindLobbyEvents() {
@@ -176,6 +181,11 @@ export class AuthLobbyUI {
     document.getElementById('lobby-achievements-btn').addEventListener('click', () => {
       soundFX.playCardClick();
       this.overlay.openAchievementsModal('all');
+    });
+
+    document.getElementById('lobby-feedback-btn')?.addEventListener('click', () => {
+      soundFX.playCardClick();
+      this.overlay.openFeedbackModal('submit');
     });
 
     document.getElementById('lobby-gallery-btn').addEventListener('click', () => {

@@ -26,8 +26,8 @@
       color: var(--text-cream);
       user-select: none;
     }
-    input, select, button { font-family: inherit; }
-    input { user-select: text; }
+    input, select, button, textarea { font-family: inherit; }
+    input, textarea { user-select: text; }
 
     /* =========================================================================
        ROTATABLE TABLE STAGE (Auto-fits Desktop, Mobile Landscape & Mobile Portrait!)
@@ -259,9 +259,10 @@
       padding: 12px 20px;
       background: linear-gradient(90deg, rgba(58, 33, 19, 0.92), rgba(26, 15, 10, 0.92));
       border-bottom: 1px solid rgba(212, 166, 80, 0.38);
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
+    .lobby-topbar .gf-btn { padding: 7px 13px; font-size: 13.5px; }
     .lobby-user-card { display: flex; align-items: center; gap: 10px; }
     .lobby-user-card img { width: 48px; height: 48px; border-radius: 50%; cursor: pointer; }
     .lobby-user-meta h3 {
@@ -738,6 +739,118 @@
     }
 
     /* =========================================================================
+       FEEDBACK MODAL & ENTRY BUTTON STYLES
+       ========================================================================= */
+    .auth-feedback-link {
+      margin-top: 6px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 999px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .auth-feedback-link:hover {
+      color: var(--gold-bright);
+      background: rgba(247, 215, 136, 0.1);
+    }
+    .fb-cat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 11px;
+    }
+    .fb-cat-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 166, 80, 0.42);
+      background: rgba(28, 16, 10, 0.88);
+      color: var(--text-cream);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .fb-cat-pill.active {
+      background: linear-gradient(180deg, #ffe08a 0%, #e59b2d 100%);
+      color: #421e03;
+      border-color: #fff0be;
+      font-weight: 700;
+    }
+    .fb-textarea {
+      width: 100%;
+      min-height: 112px;
+      resize: vertical;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 166, 80, 0.45);
+      background: rgba(12, 7, 5, 0.9);
+      color: var(--text-cream);
+      font-size: 16px;
+      line-height: 1.5;
+      outline: none;
+    }
+    .fb-textarea:focus {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(247, 215, 136, 0.2);
+    }
+    .fb-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    .fb-msg {
+      margin-top: 8px;
+      font-size: 13px;
+      min-height: 18px;
+    }
+    .fb-msg.err { color: #ff8b80; }
+    .fb-msg.ok { color: #90f2ae; }
+    .fb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .fb-item {
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 166, 80, 0.28);
+      background: rgba(255, 224, 160, 0.045);
+    }
+    .fb-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .fb-item-content {
+      font-size: 13.5px;
+      color: var(--text-cream);
+      line-height: 1.52;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .fb-empty {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    /* =========================================================================
        MOBILE PORTRAIT & LANDSCAPE RESPONSIVE ADAPTATIONS
        ========================================================================= */
     @media (max-width: 860px) {
@@ -808,6 +921,9 @@
       .gallery-tab { padding: 4px 10px; font-size: 12px; }
       #achievement-toast-stack { padding: 8px 10px 0; gap: 6px; }
       .ach-toast-item { width: min(420px, 88%); padding: 8px 12px; gap: 9px; border-radius: 12px; }
+      .fb-textarea { min-height: 82px; padding: 8px 10px; }
+      .fb-cat-pill { padding: 4px 10px; font-size: 12px; }
+      .fb-list { max-height: 210px; }
     }
   </style>
 </head>
@@ -926,6 +1042,9 @@
             <button id="auth-guest-btn" class="gf-sub-cta" type="button">⚡ 一键茶客登录</button>
             <button id="auth-offline-btn" class="gf-sub-cta" type="button">🃏 单机练习速玩</button>
           </div>
+          <div style="text-align:center;">
+            <button id="auth-feedback-btn" class="auth-feedback-link" type="button">📮 遇到问题或有好建议？点此提交意见反馈</button>
+          </div>
         </div>
       </form>
     </div>
@@ -954,6 +1073,7 @@
             <button id="lobby-achievements-btn" class="gf-btn">🏆 成就</button>
             <span id="lobby-ach-badge" class="ach-badge-dot">0</span>
           </span>
+          <button id="lobby-feedback-btn" class="gf-btn">📮 反馈</button>
           <button id="lobby-gallery-btn" class="gf-btn">🎨 素材库</button>
           <button id="lobby-rules-btn" class="gf-btn">📜 规则</button>
           <button id="lobby-logout-btn" class="gf-btn danger">退出</button>

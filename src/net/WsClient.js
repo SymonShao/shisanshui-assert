@@ -137,6 +137,25 @@ export class WsClient {
     return data.user;
   }
 
+  async submitFeedback({ category, content, contact, clientMeta } = {}) {
+    return this.apiPost('/api/feedback', { category, content, contact, clientMeta });
+  }
+
+  async fetchFeedbackList({ mine = false, category = 'all', limit = 60 } = {}) {
+    const params = new URLSearchParams();
+    if (mine) params.set('mine', '1');
+    if (category && category !== 'all') params.set('category', category);
+    if (limit) params.set('limit', String(limit));
+    const headers = {};
+    if (this.token) headers.Authorization = `Bearer ${this.token}`;
+    const res = await fetch(`${this.basePrefix}/api/feedback?${params.toString()}`, { headers });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `获取反馈失败 (${res.status})`);
+    }
+    return data;
+  }
+
   logout() {
     this.manualClosed = true;
     this.stopTimers();

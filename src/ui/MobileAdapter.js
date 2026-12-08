@@ -43,6 +43,9 @@ export class MobileAdapter {
     const ox = vv ? Math.round(vv.offsetLeft) : 0;
     const oy = vv ? Math.round(vv.offsetTop) : 0;
     const onTable = !this.isAuthOrLobbyVisible();
+    if (this.game?.input) {
+      this.game.input.enabled = onTable;
+    }
 
     // Rotate table stage & modal +90deg when viewing the game table on a portrait screen!
     const shouldRotate = onTable && vh > vw && vw <= 920;
