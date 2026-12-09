@@ -220,6 +220,7 @@ export function applyRankedRoundSettlement(
   const afterInfo = getRankInfoByRp(rs.rp);
   const promoted = afterInfo.tierIndex > beforeInfo.tierIndex;
   const demoted = afterInfo.tierIndex < beforeInfo.tierIndex;
+  const isMajorChange = beforeInfo.major !== afterInfo.major;
 
   rs.history.unshift({
     ts: Date.now(),
@@ -230,6 +231,7 @@ export function applyRankedRoundSettlement(
     rankBadge: afterInfo.badge,
     promoted,
     demoted,
+    isMajorChange,
     gameMode,
     playerCount
   });
@@ -239,10 +241,25 @@ export function applyRankedRoundSettlement(
     rpBefore: beforeInfo.rp,
     rpAfter: afterInfo.rp,
     rpDelta: actualDelta,
-    tierBefore: { id: beforeInfo.id, name: beforeInfo.name, badge: beforeInfo.badge, color: beforeInfo.color },
-    tierAfter: { id: afterInfo.id, name: afterInfo.name, badge: afterInfo.badge, color: afterInfo.color },
+    tierBefore: {
+      id: beforeInfo.id,
+      major: beforeInfo.major,
+      majorName: beforeInfo.majorName,
+      name: beforeInfo.name,
+      badge: beforeInfo.badge,
+      color: beforeInfo.color
+    },
+    tierAfter: {
+      id: afterInfo.id,
+      major: afterInfo.major,
+      majorName: afterInfo.majorName,
+      name: afterInfo.name,
+      badge: afterInfo.badge,
+      color: afterInfo.color
+    },
     promoted,
     demoted,
+    isMajorChange,
     reasons,
     winStreak: rs.winStreak,
     rpToNext: afterInfo.rpToNext,

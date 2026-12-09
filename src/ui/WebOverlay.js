@@ -47,13 +47,21 @@ export class WebOverlay {
     this.bodyEl = document.getElementById('gf-modal-body');
     this.footerEl = document.getElementById('gf-modal-footer');
     this.closeBtn = document.getElementById('gf-modal-close');
+    this.rankPromoEl = document.getElementById('rank-promo-overlay');
+    this.rankPromoTimer = null;
 
     this.closeBtn.addEventListener('click', () => this.close());
     this.backdrop.addEventListener('click', (e) => {
       if (e.target === this.backdrop) this.close();
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.isOpen()) this.close();
+      if (e.key === 'Escape') {
+        if (this.rankPromoEl?.classList.contains('open')) {
+          this.closeRankChangeAnimation();
+        } else if (this.isOpen()) {
+          this.close();
+        }
+      }
     });
   }
 
@@ -454,6 +462,11 @@ export class WebOverlay {
       soundFX.playCardClick();
       this.openRankedModal('leaderboard');
     });
+
+    if (summary.isRanked && myRk && (myRk.promoted || myRk.demoted) && !myRk._ceremonyShown) {
+      myRk._ceremonyShown = true;
+      this.showRankChangeAnimation(myRk);
+    }
 
     this.bodyEl.querySelector('#settle-open-ach-btn')?.addEventListener('click', () => {
       soundFX.playCardClick();
@@ -1455,5 +1468,172 @@ export class WebOverlay {
     };
 
     mount();
+  }
+
+  closeRankChangeAnimation() {
+    if (this.rankPromoTimer) {
+      clearTimeout(this.rankPromoTimer);
+      this.rankPromoTimer = null;
+    }
+    if (!this.rankPromoEl) return;
+    this.rankPromoEl.classList.remove('open', 'stage-before', 'stage-after', 'mode-promote', 'mode-demote', 'is-major');
+    this.rankPromoEl.innerHTML = '';
+  }
+
+  showRankPromotionAnimation(rankChange) {
+    return this.showRankChangeAnimation(rankChange);
+  }
+
+  /**
+   * Plays a full-screen Guofeng ceremony animation whenever the player promotes OR demotes in Ranked Mode.
+   * Synchronizes with `MobileAdapter` so Portrait Table (+90deg), Landscape Table (0deg), and Desktop all align cleanly.
+   */
+  showRankChangeAnimation(rankChange) {
+    if (!rankChange || (!rankChange.promoted && !rankChange.demoted)) return;
+    const overlay = this.rankPromoEl || document.getElementById('rank-promo-overlay');
+    if (!overlay) return;
+    this.rankPromoEl = overlay;
+
+    if (this.rankPromoTimer) {
+      clearTimeout(this.rankPromoTimer);
+      this.rankPromoTimer = null;
+    }
+
+    const isPromote = Boolean(rankChange.promoted);
+    const before = rankChange.tierBefore || { badge: '🥉', name: '青铜 III', color: '#d4956a', major: 'bronze' };
+    const after = rankChange.tierAfter || { badge: '🥈', name: '白银 III', color: '#d6e1ee', major: 'silver' };
+    const isMajor =
+      rankChange.isMajorChange !== undefined
+        ? Boolean(rankChange.isMajorChange)
+        : Boolean(before.major && after.major && before.major !== after.major);
+
+    const ribbonText = isPromote
+      ? isMajor
+        ? '🌟 跨越至高大段 · 破境飞升 🌟'
+        : '⚔️ 排位段位晋升 · 荣耀加冕'
+      : isMajor
+      ? '🌧️ 痛失大段 · 卧薪尝胆'
+      : '📉 排位段位下降 · 重整旗鼓';
+
+    const subText = isPromote
+      ? isMajor
+        ? '实力破境！全服茶友见证您的高光时刻，继续向闽江雀神迈进！'
+        : '牌技精进势不可挡，保持手感冲击更高段位！'
+      : isMajor
+      ? '一时折戟无妨大局，稳住心态调整节奏，下局连胜打回来！'
+      : '胜败乃兵家常事，复盘细节重整旗鼓，很快就能重返原段！';
+
+    const btnLabel = isPromote ? '✨ 收下荣耀 · 查看战报' : '🔥 重整旗鼓 · 查看战报';
+    const btnCls = isPromote ? 'gf-btn primary' : 'gf-btn';
+    const deltaSign = rankChange.rpDelta >= 0 ? `+${rankChange.rpDelta}` : `${rankChange.rpDelta}`;
+    const pct = Math.max(0, Math.min(100, Number(rankChange.pct ?? 50)));
+    const nextHint = rankChange.nextTierName
+      ? `距「${this.escapeHtml(rankChange.nextTierName)}」还差 ${Number(rankChange.rpToNext || 0)} RP`
+      : '已登顶闽江雀神！';
+
+    window.__MOBILE_ADAPTER__?.refreshLayout();
+    if (isPromote) {
+      soundFX.playRankPromotionFanfare(isMajor);
+    } else {
+      soundFX.playRankDemotionCue(isMajor);
+    }
+
+    overlay.className = `open ${isPromote ? 'mode-promote' : 'mode-demote'} stage-before${isMajor ? ' is-major' : ''}`;
+    overlay.style.setProperty('--tier-color', after.color || '#ffe699');
+
+    overlay.innerHTML = `
+      <div class="rank-ceremony-stage">
+        <div class="rank-sunburst"></div>
+        <div class="rank-ceremony-ribbon">${ribbonText}</div>
+        <div class="rank-emblem-stage">
+          <div class="rank-shockwave"></div>
+          <div class="rank-halo-outer"></div>
+          <div class="rank-halo-inner"></div>
+          <div id="rank-ceremony-emblem" class="rank-emblem-core">${before.badge}</div>
+          <div id="rank-ceremony-particles" class="rank-particles-layer"></div>
+        </div>
+        <div id="rank-ceremony-title" class="rank-ceremony-title">${this.escapeHtml(before.name)}</div>
+        <div class="rank-transition-pill">
+          <span style="color:${before.color || '#c4b293'};">${before.badge} ${this.escapeHtml(before.name)}</span>
+          <span style="color:${isPromote ? '#ffe47a' : '#ff8c84'};">${isPromote ? '━━▶' : '━━▼'}</span>
+          <span style="color:${after.color || '#ffe699'};">${after.badge} ${this.escapeHtml(after.name)}</span>
+        </div>
+        <div class="rank-ceremony-rp">
+          排位积分：<strong>${Number(rankChange.rpAfter || 1000)} RP</strong>
+          <span class="${isPromote ? 'rank-delta-pos' : 'rank-delta-neg'}">${deltaSign} RP</span>
+          <span style="font-size:12px;color:var(--text-muted);margin-left:6px;">(${nextHint})</span>
+        </div>
+        <div class="rank-prog-bar" style="max-width:300px;position:relative;z-index:2;">
+          <div id="rank-ceremony-bar-fill" style="width:${isPromote ? '12' : '88'}%;transition:width 0.8s cubic-bezier(0.22, 0.9, 0.3, 1);"></div>
+        </div>
+        <div class="rank-ceremony-sub">${subText}</div>
+        <button id="rank-ceremony-close-btn" class="${btnCls}" style="position:relative;z-index:2;padding:9px 26px;font-size:14.5px;">${btnLabel}</button>
+      </div>
+    `;
+
+    const openedAt = Date.now();
+    const dismiss = () => {
+      soundFX.playCardClick();
+      this.closeRankChangeAnimation();
+    };
+    overlay.querySelector('#rank-ceremony-close-btn')?.addEventListener('click', dismiss);
+    overlay.onclick = (e) => {
+      if (e.target === overlay && Date.now() - openedAt > 550) {
+        dismiss();
+      }
+    };
+
+    // Phase 2 (~680ms): Breakthrough / Shatter transition to new rank emblem + particle burst!
+    this.rankPromoTimer = setTimeout(() => {
+      if (!overlay.classList.contains('open')) return;
+      overlay.classList.remove('stage-before');
+      overlay.classList.add('stage-after');
+
+      const emblemEl = overlay.querySelector('#rank-ceremony-emblem');
+      const titleEl = overlay.querySelector('#rank-ceremony-title');
+      const fillEl = overlay.querySelector('#rank-ceremony-bar-fill');
+      const particlesEl = overlay.querySelector('#rank-ceremony-particles');
+
+      if (emblemEl) emblemEl.textContent = after.badge;
+      if (titleEl) titleEl.textContent = after.name;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+
+      if (particlesEl) {
+        const count = isPromote ? (isMajor ? 34 : 24) : (isMajor ? 28 : 20);
+        const promoteColors = ['#ffe98a', '#ffd052', '#ff8c42', '#fff7d4', after.color || '#ffd966'];
+        const demoteColors = ['#9fb4d4', '#7084a6', '#d4dce8', '#ff8880', '#586985'];
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < count; i++) {
+          const dot = document.createElement('span');
+          dot.className = `rank-particle ${isPromote ? 'promote' : 'demote'}`;
+          if (isPromote) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+            const dist = 75 + Math.random() * (isMajor ? 145 : 105);
+            dot.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+            dot.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
+            dot.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 360)}deg`);
+            dot.style.setProperty('--psize', `${Math.round(5 + Math.random() * 6)}px`);
+            dot.style.setProperty('--pdelay', `${(Math.random() * 0.14).toFixed(2)}s`);
+            dot.style.setProperty('--pcolor', promoteColors[i % promoteColors.length]);
+          } else {
+            const sx = Math.round((Math.random() - 0.5) * 90);
+            const sy = Math.round((Math.random() - 0.5) * 44);
+            const dx = Math.round((Math.random() - 0.5) * 60);
+            const dy = Math.round(90 + Math.random() * 115);
+            dot.style.setProperty('--sx', `${sx}px`);
+            dot.style.setProperty('--sy', `${sy}px`);
+            dot.style.setProperty('--dx', `${dx}px`);
+            dot.style.setProperty('--dy', `${dy}px`);
+            dot.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 260)}deg`);
+            dot.style.setProperty('--psize', `${Math.round(5 + Math.random() * 5)}px`);
+            dot.style.setProperty('--pdelay', `${(Math.random() * 0.22).toFixed(2)}s`);
+            dot.style.setProperty('--pcolor', demoteColors[i % demoteColors.length]);
+          }
+          frag.appendChild(dot);
+        }
+        particlesEl.innerHTML = '';
+        particlesEl.appendChild(frag);
+      }
+    }, 680);
   }
 }

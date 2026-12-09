@@ -14,6 +14,7 @@ export class MobileAdapter {
     this.containerEl = document.getElementById('game-container');
     this.modalEl = document.getElementById('gf-modal');
     this.toastStackEl = document.getElementById('achievement-toast-stack');
+    this.rankPromoEl = document.getElementById('rank-promo-overlay');
     this.isRotatedPortrait = false;
 
     this.installInputTransformHook();
@@ -89,6 +90,16 @@ export class MobileAdapter {
       this.toastStackEl.style.width = `${stageW}px`;
       this.toastStackEl.style.height = `${stageH}px`;
       this.toastStackEl.style.transform = shouldRotate
+        ? 'translate(-50%, -50%) rotate(90deg)'
+        : 'translate(-50%, -50%)';
+    }
+
+    if (this.rankPromoEl) {
+      this.rankPromoEl.style.left = `${cx}px`;
+      this.rankPromoEl.style.top = `${cy}px`;
+      this.rankPromoEl.style.width = `${stageW}px`;
+      this.rankPromoEl.style.height = `${stageH}px`;
+      this.rankPromoEl.style.transform = shouldRotate
         ? 'translate(-50%, -50%) rotate(90deg)'
         : 'translate(-50%, -50%)';
     }
