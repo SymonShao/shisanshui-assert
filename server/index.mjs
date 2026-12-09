@@ -241,6 +241,15 @@ const server = http.createServer(async (req, res) => {
       return sendHttpJson(res, 200, { ok: true, user: updated });
     }
 
+    if (pathname === '/api/ranked/leaderboard' && req.method === 'GET') {
+      const authHeader = req.headers.authorization || '';
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : urlObj.searchParams.get('token');
+      const user = token ? authStore.getUserByToken(token) : null;
+      const limit = Number(urlObj.searchParams.get('limit') || 50);
+      const board = authStore.getRankedLeaderboard({ limit, userId: user?.id || null });
+      return sendHttpJson(res, 200, { ok: true, ...board });
+    }
+
     if (pathname === '/api/feedback' && req.method === 'POST') {
       const authHeader = req.headers.authorization || '';
       const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
@@ -439,6 +448,11 @@ wss.on('connection', (ws, _req, userRecord) => {
         }
         case 'QUICK_MATCH': {
           const room = roomManager.quickMatch(freshUser);
+          sendJsonWs(ws, 'ROOM_JOINED', { room: roomManager.serializeRoomForClient(room) });
+          break;
+        }
+        case 'QUICK_MATCH_RANKED': {
+          const room = roomManager.quickMatchRanked(freshUser, payload.gameMode || 'classic4');
           sendJsonWs(ws, 'ROOM_JOINED', { room: roomManager.serializeRoomForClient(room) });
           break;
         }

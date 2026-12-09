@@ -5,6 +5,7 @@ import {
   findBestArrangements,
   settleFourPlayerRound
 } from '../src/engine/ShisanshuiEngine.js';
+import { buildPublicRankSummary } from '../src/engine/RankSystem.js';
 
 const BOT_PROFILES = [
   { nickname: '榕城阿杰·AI', avatarId: 'ajie' },
@@ -149,6 +150,21 @@ export class RoomManager {
     };
   }
 
+  getSeatRankMeta(seat) {
+    if (!seat || seat.isBot) return null;
+    const realUid = seat.originalUserId || seat.userId;
+    const u = realUid ? this.authStore.usersById.get(realUid) : null;
+    if (!u) return null;
+    const info = buildPublicRankSummary(u);
+    return {
+      rankId: info.id,
+      rankName: info.name,
+      rankBadge: info.badge,
+      rankColor: info.color,
+      rankRp: info.rp
+    };
+  }
+
   listPublicRooms() {
     const list = [];
     for (const r of this.rooms.values()) {
@@ -159,6 +175,7 @@ export class RoomManager {
       list.push({
         id: r.id,
         name: r.name,
+        isRanked: Boolean(r.isRanked),
         hostNickname: hostSeat ? hostSeat.nickname : '茶楼掌柜',
         hostAvatarId: hostSeat ? hostSeat.avatarId : 'ajie',
         playerCount: seated.length,
@@ -166,7 +183,7 @@ export class RoomManager {
         spectatorCount,
         gameMode: r.gameMode || 'classic4',
         maxPlayers: r.maxPlayers || r.seats.length,
-        disableAutoArrange: r.disableAutoArrange !== false,
+        disableAutoArrange: r.isRanked ? true : r.disableAutoArrange !== false,
         arrangeSeconds: r.arrangeSeconds || 300,
         totalRounds: r.totalRounds,
         roundCurrent: r.roundCurrent,
@@ -178,6 +195,8 @@ export class RoomManager {
     return list.sort((a, b) => {
       if (a.phase === 'waiting' && b.phase !== 'waiting') return -1;
       if (a.phase !== 'waiting' && b.phase === 'waiting') return 1;
+      if (a.isRanked && !b.isRanked) return -1;
+      if (!a.isRanked && b.isRanked) return 1;
       return b.humanCount - a.humanCount;
     });
   }
@@ -187,10 +206,11 @@ export class RoomManager {
     return {
       id: room.id,
       name: room.name,
+      isRanked: Boolean(room.isRanked),
       hostId: room.hostId,
       gameMode: room.gameMode || 'classic4',
       maxPlayers: room.maxPlayers || room.seats.length,
-      disableAutoArrange: room.disableAutoArrange !== false,
+      disableAutoArrange: room.isRanked ? true : room.disableAutoArrange !== false,
       arrangeSeconds: room.arrangeSeconds || 300,
       totalRounds: room.totalRounds,
       roundCurrent: room.roundCurrent,
@@ -202,7 +222,7 @@ export class RoomManager {
       surrenderedSeatIndex: room.surrenderedSeatIndex ?? null,
       seatedCount: stats.seatedCount,
       agreedCount: stats.agreedCount,
-      canStart: stats.canStart,
+      canStart: stats.canStart && (!room.isRanked || !room.seats.some((s) => s && s.isBot)),
       activeSeatIndices: room.activeSeatIndices || [],
       nextRoundReadyIds: [...room.nextRoundVotes],
       spectators: [...room.spectators.values()],
@@ -219,7 +239,8 @@ export class RoomManager {
               ready: s.userId === room.hostId ? true : Boolean(s.ready),
               submitted: s.submitted,
               surrendered: Boolean(s.surrendered),
-              inRound: Boolean(s.inRound)
+              inRound: Boolean(s.inRound),
+              rank: this.getSeatRankMeta(s)
             }
           : null
       )
@@ -254,14 +275,21 @@ export class RoomManager {
     this.leaveRoom(user.id);
 
     const roomId = this.generateRoomCode();
+    const isRanked = Boolean(opts.isRanked);
     const gameMode = opts.gameMode === 'ext8' ? 'ext8' : 'classic4';
     const maxPlayers = gameMode === 'ext8' ? 8 : 4;
-    // Default is DISABLED auto-arrange (`disableAutoArrange = true`) unless host explicitly sets `false`!
-    const disableAutoArrange = opts.disableAutoArrange !== undefined ? Boolean(opts.disableAutoArrange) : true;
+    // Ranked mode STRICTLY disables auto-arrange regardless of client option!
+    // Casual rooms default to disabled auto-arrange unless host explicitly enables it.
+    const disableAutoArrange = isRanked
+      ? true
+      : opts.disableAutoArrange !== undefined
+      ? Boolean(opts.disableAutoArrange)
+      : true;
     // Arrange time up to 5 minutes (300s), defaulting to 300s!
     const rawSec = Number(opts.arrangeSeconds ?? 300);
     const arrangeSeconds = Math.min(300, Math.max(5, Number.isFinite(rawSec) ? Math.round(rawSec) : 300));
-    const cleanName = String(opts.name || `${user.nickname}的茶桌`).trim().slice(0, 18) || `${user.nickname}的茶桌`;
+    const defaultName = isRanked ? `${user.nickname}的排位桌` : `${user.nickname}的茶桌`;
+    const cleanName = String(opts.name || defaultName).trim().slice(0, 18) || defaultName;
     const totalRounds = [5, 10, 20].includes(Number(opts.totalRounds)) ? Number(opts.totalRounds) : 10;
     const baseStake = [500, 1000, 5000].includes(Number(opts.baseStake)) ? Number(opts.baseStake) : 1000;
     const password = String(opts.password || '').trim().slice(0, 12);
@@ -269,6 +297,7 @@ export class RoomManager {
     const room = {
       id: roomId,
       name: cleanName,
+      isRanked,
       hostId: user.id,
       gameMode,
       maxPlayers,
@@ -551,6 +580,7 @@ export class RoomManager {
       // Send spectator view of active round WITHOUT exposing anyone's private cards!
       this.sendToUser(userId, 'SPECTATE_ROUND', {
         roomId: room.id,
+        isRanked: Boolean(room.isRanked),
         gameMode: room.gameMode || 'classic4',
         maxPlayers: room.maxPlayers || room.seats.length,
         roundCurrent: room.roundCurrent,
@@ -608,14 +638,50 @@ export class RoomManager {
     if (existing) return existing;
 
     for (const r of this.rooms.values()) {
-      if (r.phase === 'waiting' && !r.hasPassword) {
+      if (!r.isRanked && r.phase === 'waiting' && !r.hasPassword) {
         const openOrBot = r.seats.some((s) => s === null || s.isBot);
         if (openOrBot) {
           return this.joinRoom(user, r.id);
         }
       }
     }
-    return this.createRoom(user, { name: `${user.nickname}的快速局` });
+    return this.createRoom(user, { name: `${user.nickname}的快速局`, isRanked: false });
+  }
+
+  quickMatchRanked(user, gameMode = 'classic4') {
+    if ((user.coins || 0) <= 0) {
+      throw new Error('您的茶资筹码已清空（0金币），请先点击左上角头像免费领取茶资补给后再参加排位赛');
+    }
+    const mode = gameMode === 'ext8' ? 'ext8' : 'classic4';
+    const existing = this.getRoomOfUser(user.id);
+    if (existing) {
+      if (existing.isRanked) return existing;
+      if (existing.phase === 'arranging') {
+        throw new Error('您当前有正在进行的普通牌局，请等本局结束后再匹配排位赛');
+      }
+      this.leaveRoom(user.id);
+    }
+
+    for (const r of this.rooms.values()) {
+      if (
+        r.isRanked &&
+        r.phase === 'waiting' &&
+        !r.hasPassword &&
+        (r.gameMode || 'classic4') === mode &&
+        r.seats.some((s) => s === null) &&
+        !r.seats.some((s) => s && s.isBot)
+      ) {
+        return this.joinRoom(user, r.id);
+      }
+    }
+    return this.createRoom(user, {
+      name: mode === 'ext8' ? `${user.nickname}的8人排位赛` : `${user.nickname}的排位赛`,
+      isRanked: true,
+      gameMode: mode,
+      disableAutoArrange: true,
+      totalRounds: 10,
+      baseStake: 1000
+    });
   }
 
   leaveRoom(userId) {
@@ -642,11 +708,12 @@ export class RoomManager {
         seatIndex: seatIdx,
         userId: botId,
         originalUserId: userId,
-        nickname: `${leavingSeat.nickname}(暂离代打)`,
+        nickname: room.isRanked ? `${leavingSeat.nickname}(掉线托管)` : `${leavingSeat.nickname}(暂离代打)`,
         avatarId: leavingSeat.avatarId,
         coins: leavingSeat.coins,
-        isBot: true,
+        isBot: !room.isRanked,
         isTempSub: true,
+        isDisconnectedForfeit: Boolean(room.isRanked),
         online: false,
         ready: true,
         submitted: leavingSeat.submitted,
@@ -723,12 +790,13 @@ export class RoomManager {
     if (room.phase === 'arranging' && room.privateHands[seatIndex]) {
       const mode = room.gameMode || 'classic4';
       const playerCount = room.activeSeatIndices?.length || room.seats.filter(Boolean).length || 4;
-      const disableAuto = room.disableAutoArrange !== false;
+      const disableAuto = room.isRanked ? true : room.disableAutoArrange !== false;
       const hand13 = room.privateHands[seatIndex];
       const smartPlans = disableAuto ? [] : findBestArrangements(hand13, mode, playerCount);
       const detectedSpecial = detectSpecialHand(hand13, mode, playerCount);
       this.sendToUser(userId, 'DEAL_CARDS', {
         roomId: room.id,
+        isRanked: Boolean(room.isRanked),
         gameMode: mode,
         maxPlayers: room.maxPlayers || room.seats.length,
         disableAutoArrange: disableAuto,
@@ -764,6 +832,7 @@ export class RoomManager {
   addBotToRoom(userId, preferredSeatIdx = null) {
     const room = this.getRoomOfUser(userId);
     if (!room) throw new Error('您不在任何房间中');
+    if (room.isRanked) throw new Error('⚔️ 排位赛严禁添加 AI 陪练，仅限真实玩家同台竞技！');
     if (room.hostId !== userId) throw new Error('仅房主可邀请 AI 茶客陪练');
     if (room.phase !== 'waiting') throw new Error('对局进行中无法增减座位');
 
@@ -797,6 +866,7 @@ export class RoomManager {
   fillBotsInRoom(userId) {
     const room = this.getRoomOfUser(userId);
     if (!room) throw new Error('您不在任何房间中');
+    if (room.isRanked) throw new Error('⚔️ 排位赛严禁补满 AI，仅限真实玩家同台竞技！');
     if (room.hostId !== userId) throw new Error('仅房主可一键补满 AI 陪练');
     if (room.phase !== 'waiting') throw new Error('对局进行中无法增减座位');
 
@@ -844,9 +914,17 @@ export class RoomManager {
       }
     }
 
+    if (room.isRanked && room.seats.some((s) => s && s.isBot)) {
+      throw new Error('⚔️ 排位赛开赛不允许有 AI 玩家，请先移除所有 AI！');
+    }
+
     const stats = this.getAgreeStats(room);
     if (stats.seatedCount < 2) {
-      throw new Error('至少需要 2 名有筹码的玩家在座方可开局（筹码输光玩家已转为观战）');
+      throw new Error(
+        room.isRanked
+          ? '⚔️ 排位赛至少需要 2 名真实玩家在座方可开赛（不允许AI）'
+          : '至少需要 2 名有筹码的玩家在座方可开局（筹码输光玩家已转为观战）'
+      );
     }
     if (stats.agreedCount < stats.seatedCount) {
       const unreadyNames = room.seats
@@ -935,7 +1013,7 @@ export class RoomManager {
     this.convertBrokePlayersToSpectators(room, true);
     if (!this.rooms.has(room.id)) return;
     const activeCountCheck = room.seats.filter(Boolean).length;
-    if (activeCountCheck < 2) {
+    if (activeCountCheck < 2 || (room.isRanked && room.seats.some((s) => s && s.isBot))) {
       room.phase = 'waiting';
       this.broadcastRoomState(room);
       this.broadcastLobby();
@@ -960,7 +1038,7 @@ export class RoomManager {
     room.activeSeatIndices = activeIndices;
 
     const mode = room.gameMode || 'classic4';
-    const disableAuto = room.disableAutoArrange !== false;
+    const disableAuto = room.isRanked ? true : room.disableAutoArrange !== false;
     const arrangeSeconds = Math.min(300, Math.max(5, Number(room.arrangeSeconds || 300)));
     const now = Date.now();
     room.phase = 'arranging';
@@ -998,6 +1076,7 @@ export class RoomManager {
         const detectedSpecial = detectSpecialHand(cards13, mode, playerCount);
         this.sendToUser(seat.userId, 'DEAL_CARDS', {
           roomId: room.id,
+          isRanked: Boolean(room.isRanked),
           gameMode: mode,
           maxPlayers: room.maxPlayers || room.seats.length,
           disableAutoArrange: disableAuto,
@@ -1210,7 +1289,7 @@ export class RoomManager {
 
     // If all human players have submitted and only AI bots remain unsubmitted, finish bots immediately without waiting!
     const pendingSeats = room.activeSeatIndices.filter((idx) => !room.submissions[idx]);
-    if (pendingSeats.length > 0 && pendingSeats.every((idx) => Boolean(room.seats[idx]?.isBot))) {
+    if (!room.isRanked && pendingSeats.length > 0 && pendingSeats.every((idx) => Boolean(room.seats[idx]?.isBot))) {
       for (const bIdx of pendingSeats) {
         if (room.privateHands[bIdx]) {
           const botBest = findBestArrangements(room.privateHands[bIdx], mode, playerCount)[0];
@@ -1246,6 +1325,16 @@ export class RoomManager {
     const updatedScores = {};
     const unlockedBySeat = {};
     const unlockedNotifications = [];
+    const rankChangesBySeat = {};
+
+    // Ranked RP settles ONLY when room is ranked, >=2 seats participated, and ZERO AI bots participated!
+    const validRankedRound =
+      Boolean(room.isRanked) &&
+      room.activeSeatIndices.length >= 2 &&
+      room.activeSeatIndices.every((idx) => {
+        const s = room.seats[idx];
+        return s && (Boolean(s.originalUserId) || !s.isBot);
+      });
 
     for (const sIdx of room.activeSeatIndices) {
       const key = `seat_${sIdx}`;
@@ -1274,10 +1363,16 @@ export class RoomManager {
           midCategory: res.evals?.mid?.category || 0,
           tailCategory: res.evals?.tail?.category || 0,
           midCards: plan?.mid || [],
-          tailCards: plan?.tail || []
+          tailCards: plan?.tail || [],
+          isRanked: validRankedRound,
+          playerCount: room.activeSeatIndices.length,
+          gameMode: mode
         });
         seat.coins = rec ? rec.coins : Math.max(0, seat.coins + delta);
         updatedScores[key] = seat.coins;
+        if (rec?.rankChange) {
+          rankChangesBySeat[key] = rec.rankChange;
+        }
         if (rec && rec.newlyUnlocked?.length > 0) {
           unlockedBySeat[key] = rec.newlyUnlocked;
           unlockedNotifications.push({
@@ -1286,7 +1381,7 @@ export class RoomManager {
             user: rec.user
           });
         } else if (rec?.user) {
-          // Keep client's achievement stats & progress up to date even when no new badge unlocked
+          // Keep client's achievement & ranked stats up to date even when no new badge unlocked
           this.sendToUser(realAccountUserId, 'USER_SYNC', { user: rec.user });
         }
       } else {
@@ -1305,7 +1400,8 @@ export class RoomManager {
             nickname: s.nickname,
             avatarId: s.avatarId,
             coins: s.coins,
-            isBot: s.isBot
+            isBot: s.isBot,
+            rank: this.getSeatRankMeta(s)
           }
         : null
     );
@@ -1323,6 +1419,7 @@ export class RoomManager {
     const isMatchOver = room.roundCurrent >= room.totalRounds;
     const showdownPayload = {
       roomId: room.id,
+      isRanked: Boolean(room.isRanked),
       gameMode: mode,
       maxPlayers: room.maxPlayers || room.seats.length,
       roundCurrent: room.roundCurrent,
@@ -1337,6 +1434,7 @@ export class RoomManager {
       brokeSpectatorSeats: brokeSpectators.map((b) => b.seatIndex),
       brokeSpectatorUserIds: brokeSpectators.map((b) => b.userId),
       unlockedBySeat,
+      rankChangesBySeat,
       seatsSnapshot
     };
 

@@ -10,6 +10,12 @@ import {
   buildAchievementViewData,
   getUnclaimedAchievementCount
 } from '../engine/Achievements.js';
+import {
+  RANK_MAJOR_SUMMARY,
+  RANK_SEASON_NAME,
+  INITIAL_RANK_RP,
+  getRankInfoByRp
+} from '../engine/RankSystem.js';
 import { wsClient } from '../net/WsClient.js';
 import { soundFX } from '../audio/SoundManager.js';
 
@@ -278,6 +284,15 @@ export class WebOverlay {
         const brokeTag = summary.brokeSpectatorPosKeys?.includes(id)
           ? `<span class="badge-tag" style="background:#7a2318;color:#ffd8d2;">💸 筹码输光·已转观战</span>`
           : '';
+        const rkChange = summary.rankChangesByPos?.[id];
+        const rkSeatMeta = summary.seatRanksByPos?.[id];
+        const rkTag = rkChange
+          ? `<span class="${rkChange.rpDelta >= 0 ? 'rank-delta-pos' : 'rank-delta-neg'}">${rkChange.tierAfter.badge} ${rkChange.tierAfter.name} (${rkChange.rpDelta >= 0 ? `+${rkChange.rpDelta}` : rkChange.rpDelta} RP)${
+              rkChange.promoted ? ' 🎉升段!' : rkChange.demoted ? ' ⬇降段' : ''
+            }</span>`
+          : rkSeatMeta && summary.isRanked
+          ? `<span class="badge-tag">${rkSeatMeta.rankBadge} ${rkSeatMeta.rankName}</span>`
+          : '';
 
         const kickSeatIdx =
           hostKickMeta?.isHost &&
@@ -292,7 +307,7 @@ export class WebOverlay {
 
         return `
           <tr>
-            <td><strong>${crown}${names[id] || id}</strong>${shootTag}${hrTag}${spTag}${surrTag}${foulTag}${brokeTag}${kickBtnHtml}<div style="font-size:12px;color:var(--text-muted);">当前总分：${Number(scoresMap?.[id] ?? 0).toLocaleString()}</div></td>
+            <td><strong>${crown}${names[id] || id}</strong>${rkTag}${shootTag}${hrTag}${spTag}${surrTag}${foulTag}${brokeTag}${kickBtnHtml}<div style="font-size:12px;color:var(--text-muted);">当前总分：${Number(scoresMap?.[id] ?? 0).toLocaleString()}</div></td>
             <td><span class="badge-tag">${r.evals.head.name}</span> ${formatCards(plan.head)}</td>
             <td><span class="badge-tag">${r.evals.mid.name}</span> ${formatCards(plan.mid)}</td>
             <td><span class="badge-tag">${r.evals.tail.name}</span> ${formatCards(plan.tail)}</td>
@@ -386,8 +401,33 @@ export class WebOverlay {
           }
         ];
 
+    const myRk = summary.myRankChange;
+    const rankSettleNote =
+      summary.isRanked && myRk
+        ? `<div style="margin-top:10px;padding:11px 14px;border-radius:12px;background:linear-gradient(135deg, rgba(108, 28, 22, 0.45), rgba(32, 16, 10, 0.85));border:1.5px solid ${
+            myRk.promoted ? '#ffd966' : 'rgba(255,148,118,0.65)'
+          };display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+             <div style="flex:1;min-width:220px;">
+               <div style="font-size:14px;font-weight:800;color:#ffe699;">
+                 ⚔️ 排位赛段位结算：${myRk.tierAfter.badge} <span style="color:${myRk.tierAfter.color};">${myRk.tierAfter.name}</span>
+                 <span class="${myRk.rpDelta >= 0 ? 'rank-delta-pos' : 'rank-delta-neg'}" style="font-size:12px;">${myRk.rpDelta >= 0 ? `+${myRk.rpDelta}` : myRk.rpDelta} RP</span>
+                 ${myRk.promoted ? `<span style="color:#ffe47a;margin-left:6px;">🎉 恭喜晋级【${myRk.tierAfter.name}】！</span>` : myRk.demoted ? `<span style="color:#ff9e93;margin-left:6px;">⬇ 降级至【${myRk.tierAfter.name}】</span>` : ''}
+               </div>
+               <div style="font-size:12px;color:#e8d8bc;margin-top:3px;">
+                 当前排位分：<strong>${myRk.rpAfter} RP</strong>（原 ${myRk.rpBefore}）${
+                   myRk.reasons?.length ? ` · 加成明细：${myRk.reasons.join(' / ')}` : ''
+                 }${myRk.nextTierName ? ` · 距「${myRk.nextTierName}」还差 ${myRk.rpToNext} 分` : ' · 已登顶闽江雀神！'}
+               </div>
+               <div class="rank-prog-bar" style="max-width:300px;"><div style="width:${myRk.pct}%;"></div></div>
+             </div>
+             <button id="settle-open-rank-btn" class="gf-btn ranked" style="padding:5px 13px;font-size:12px;">🏆 查看段位榜</button>
+           </div>`
+        : '';
+
     this.open({
-      title: `🏆 第 ${roundInfo.current} / ${roundInfo.total} 局 · 比牌结算战报`,
+      title: summary.isRanked
+        ? `⚔️ 排位赛 · 第 ${roundInfo.current} / ${roundInfo.total} 局 · 比牌与段位结算`
+        : `🏆 第 ${roundInfo.current} / ${roundInfo.total} 局 · 比牌结算战报`,
       bodyHtml: `
         <table class="settle-table">
           <thead>
@@ -401,12 +441,18 @@ export class WebOverlay {
           </thead>
           <tbody>${rowsHtml}</tbody>
         </table>
+        ${rankSettleNote}
         ${baodaoSweepNote}
         ${shootSummary}
         ${brokeSpectatorNote}
         ${achUnlockNote}
       `,
       footerButtons
+    });
+
+    this.bodyEl.querySelector('#settle-open-rank-btn')?.addEventListener('click', () => {
+      soundFX.playCardClick();
+      this.openRankedModal('leaderboard');
     });
 
     this.bodyEl.querySelector('#settle-open-ach-btn')?.addEventListener('click', () => {
@@ -1173,6 +1219,239 @@ export class WebOverlay {
             renderItems(localItems, localItems.length);
           });
       }
+    };
+
+    mount();
+  }
+
+  openRankedModal(initialTab = 'overview') {
+    let activeTab = ['overview', 'leaderboard', 'tiers'].includes(initialTab) ? initialTab : 'overview';
+
+    const mount = () => {
+      const user = wsClient.user;
+      const rk = user?.rankInfo || {
+        ...getRankInfoByRp(INITIAL_RANK_RP),
+        seasonName: RANK_SEASON_NAME,
+        peakRp: INITIAL_RANK_RP,
+        peakTierName: '青铜 III',
+        peakTierBadge: '🥉',
+        games: 0,
+        wins: 0,
+        winRate: 0,
+        winStreak: 0,
+        bestWinStreak: 0,
+        homeruns: 0,
+        shootouts: 0,
+        history: []
+      };
+
+      const tabsHtml = `
+        <div class="gallery-tabs">
+          <button class="gallery-tab ${activeTab === 'overview' ? 'active' : ''}" data-rk-tab="overview">⚔️ 排位参战</button>
+          <button class="gallery-tab ${activeTab === 'leaderboard' ? 'active' : ''}" data-rk-tab="leaderboard">🏆 全服段位榜</button>
+          <button class="gallery-tab ${activeTab === 'tiers' ? 'active' : ''}" data-rk-tab="tiers">📊 段位体系与战绩</button>
+        </div>
+      `;
+
+      if (activeTab === 'overview') {
+        const nextLine = rk.nextTierName
+          ? `距离晋级 <strong>${rk.nextTierBadge || ''} ${this.escapeHtml(rk.nextTierName)}</strong> 还差 <strong style="color:#ffe47a;">${rk.rpToNext} RP</strong>`
+          : `🐉 <strong>已登顶本赛季最高段位「闽江雀神」！</strong>`;
+
+        this.open({
+          title: `⚔️ 闽江茶楼 · 十三水排位赛（${this.escapeHtml(rk.seasonName || RANK_SEASON_NAME)}）`,
+          bodyHtml: `
+            ${tabsHtml}
+            <div class="rank-hero-card">
+              <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:240px;">
+                <div class="rank-emblem-circle" style="border-color:${rk.color};">${rk.badge}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:20px;font-weight:800;color:${rk.color};">${this.escapeHtml(rk.name)}</span>
+                    <span class="badge-tag" style="margin-left:0;font-size:12px;">${rk.rp} RP</span>
+                  </div>
+                  <div style="font-size:12.5px;color:#ead9bc;margin-top:4px;">${nextLine}</div>
+                  <div class="rank-prog-bar"><div style="width:${rk.pct}%;"></div></div>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,auto);gap:10px 18px;font-size:12.5px;color:var(--text-muted);">
+                <div>排位总局<div style="font-size:15px;font-weight:700;color:var(--text-cream);">${rk.games} 局</div></div>
+                <div>排位胜率<div style="font-size:15px;font-weight:700;color:#98f5b4;">${rk.winRate}%</div></div>
+                <div>最高连胜<div style="font-size:15px;font-weight:700;color:#ffd966;">${rk.bestWinStreak} 连胜</div></div>
+                <div>历史最高<div style="font-size:13.5px;font-weight:700;color:var(--gold-bright);">${rk.peakTierBadge} ${this.escapeHtml(rk.peakTierName)}</div></div>
+                <div>排位打枪<div style="font-size:15px;font-weight:700;color:#ffb48a;">${rk.shootouts} 次</div></div>
+                <div>排位全垒打<div style="font-size:15px;font-weight:700;color:#ff867c;">${rk.homeruns} 次</div></div>
+              </div>
+            </div>
+
+            <div class="rank-rules-box">
+              <div><strong>⚔️ 排位赛三大铁律（公平硬核竞技）：</strong></div>
+              <div>1. <strong>纯真人对战 · 严禁 AI</strong>：排位赛房间禁止添加或补满 AI 陪练，开赛必须全员真实玩家（≥2人即可开赛）。</div>
+              <div>2. <strong>纯手动理牌 · 严禁自动理牌</strong>：排位赛强制关闭自动理牌功能，服务器不下发推荐摆牌方案，全凭真实牌技对决。</div>
+              <div>3. <strong>实时升降段积分（RP）</strong>：每局根据净赢/输水数实时结算 RP；获得本局头名（+6）、打枪（+4/家）、全垒打（+12）、连胜（最高+12）额外加分，倒水额外扣分（-6），800 RP 青铜保底。</div>
+            </div>
+
+            <div class="rank-cta-row">
+              <button id="rk-quick-4-btn" class="gf-btn ranked" style="padding:11px 14px;font-size:14px;">⚔️ 快速匹配排位（经典4人）</button>
+              <button id="rk-quick-8-btn" class="gf-btn ranked" style="padding:11px 14px;font-size:14px;">🔥 快速匹配排位（4~8人五同）</button>
+              <button id="rk-create-btn" class="gf-btn primary" style="padding:11px 14px;font-size:14px;">➕ 创建排位赛雅间</button>
+            </div>
+          `,
+          footerButtons: [{ label: '关闭', primary: false, onClick: () => this.close() }]
+        });
+
+        this.bodyEl.querySelector('#rk-quick-4-btn')?.addEventListener('click', () => {
+          soundFX.playWinGuzheng();
+          this.close();
+          wsClient.send('QUICK_MATCH_RANKED', { gameMode: 'classic4' });
+        });
+        this.bodyEl.querySelector('#rk-quick-8-btn')?.addEventListener('click', () => {
+          soundFX.playWinGuzheng();
+          this.close();
+          wsClient.send('QUICK_MATCH_RANKED', { gameMode: 'ext8' });
+        });
+        this.bodyEl.querySelector('#rk-create-btn')?.addEventListener('click', () => {
+          soundFX.playCardClick();
+          window.__AUTH_LOBBY_UI__?.openCreateRoomModal(true);
+        });
+      } else if (activeTab === 'leaderboard') {
+        this.open({
+          title: `🏆 闽江茶楼 · 全服排位段位榜`,
+          bodyHtml: `
+            ${tabsHtml}
+            <div id="rk-lb-summary" style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">正在读取全服段位榜…</div>
+            <div id="rk-lb-wrap" style="max-height:380px;overflow-y:auto;">
+              <div class="fb-empty">正在加载排位榜单数据…</div>
+            </div>
+          `,
+          footerButtons: [
+            { label: '⚔️ 去打排位赛', primary: true, onClick: () => { activeTab = 'overview'; mount(); } },
+            { label: '关闭', primary: false, onClick: () => this.close() }
+          ]
+        });
+
+        wsClient
+          .fetchRankedLeaderboard(50)
+          .then((res) => {
+            const sumEl = this.bodyEl.querySelector('#rk-lb-summary');
+            const wrapEl = this.bodyEl.querySelector('#rk-lb-wrap');
+            if (!wrapEl) return;
+            const myPosTxt = res.myPosition
+              ? `您当前全服第 <strong style="color:#ffd966;">#${res.myPosition}</strong> 名（${res.myRank?.badge || ''} ${this.escapeHtml(res.myRank?.name || '')} · ${res.myRank?.rp || 1000} RP）`
+              : `您暂未上榜（完成 1 局排位赛即可登上全服段位榜！）`;
+            if (sumEl) {
+              sumEl.innerHTML = `${this.escapeHtml(res.seasonName || RANK_SEASON_NAME)} · 共 <strong>${res.totalRankedPlayers}</strong> 位排位选手 · ${myPosTxt}`;
+            }
+
+            if (!res.items || res.items.length === 0) {
+              wrapEl.innerHTML = `<div class="fb-empty">本赛季全服排位榜虚位以待，快邀牌友打响第一局排位赛争抢榜首吧！</div>`;
+              return;
+            }
+            const myId = wsClient.user?.id;
+            const rows = res.items
+              .map((p) => {
+                const posMedal = p.position === 1 ? '🥇' : p.position === 2 ? '🥈' : p.position === 3 ? '🥉' : `#${p.position}`;
+                const isMe = p.userId === myId;
+                return `
+                  <tr class="${isMe ? 'is-me' : ''}">
+                    <td style="font-weight:800;color:${p.position <= 3 ? '#ffd966' : 'var(--text-cream)'};">${posMedal}</td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <img src="assets/avatars/avatar_${this.escapeHtml(p.avatarId || 'hero')}.webp" style="width:28px;height:28px;border-radius:50%;" />
+                        <div>
+                          <div style="font-weight:700;color:var(--gold-bright);">${this.escapeHtml(p.nickname)}${isMe ? ' <span style="font-size:11px;color:#98f5b4;">(我)</span>' : ''}</div>
+                          <div style="font-size:11px;color:${p.title?.color || '#c4b293'};">${p.title?.badge || ''} ${this.escapeHtml(p.title?.title || '')}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td style="font-weight:800;color:${p.rankColor};">${p.rankBadge} ${this.escapeHtml(p.rankName)}</td>
+                    <td style="font-weight:800;color:#ffe69b;">${p.rp}</td>
+                    <td>${p.winRate}% <span style="font-size:11px;color:var(--text-muted);">(${p.wins}胜/${p.games}局)</span></td>
+                    <td>${p.bestWinStreak} 连胜</td>
+                  </tr>
+                `;
+              })
+              .join('');
+
+            wrapEl.innerHTML = `
+              <table class="rank-lb-table">
+                <thead>
+                  <tr>
+                    <th>名次</th>
+                    <th>牌手</th>
+                    <th>当前段位</th>
+                    <th>排位分</th>
+                    <th>胜率</th>
+                    <th>最高连胜</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            `;
+          })
+          .catch((err) => {
+            const wrapEl = this.bodyEl.querySelector('#rk-lb-wrap');
+            if (wrapEl) wrapEl.innerHTML = `<div class="fb-empty">读取榜单失败：${this.escapeHtml(err.message)}</div>`;
+          });
+      } else {
+        const tierCardsHtml = RANK_MAJOR_SUMMARY.map((t) => {
+          const isCur = rk.major === t.major;
+          return `
+            <div class="rank-tier-card ${isCur ? 'current' : ''}">
+              <div style="font-size:28px;line-height:1;">${t.badge}</div>
+              <div style="min-width:0;">
+                <div style="font-size:14px;font-weight:800;color:${t.color};">${t.name}${isCur ? ' <span style="font-size:11px;color:#98f5b4;">(当前)</span>' : ''}</div>
+                <div style="font-size:11.5px;color:var(--text-cream);">${t.range}</div>
+                <div style="font-size:11px;color:var(--text-muted);">${t.divisions}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const histHtml =
+          rk.history?.length > 0
+            ? rk.history
+                .map((h) => {
+                  const sign = h.delta >= 0 ? `+${h.delta}` : `${h.delta}`;
+                  const wSign = h.netWater > 0 ? `+${h.netWater}` : `${h.netWater}`;
+                  return `
+                    <div class="fb-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                      <div>
+                        <strong style="color:var(--gold-bright);">${h.rankBadge || ''} ${this.escapeHtml(h.rankName)}</strong>
+                        <span class="${h.delta >= 0 ? 'rank-delta-pos' : 'rank-delta-neg'}">${sign} RP</span>
+                        ${h.promoted ? '<span style="color:#ffe47a;font-size:12px;margin-left:5px;">🎉晋级</span>' : h.demoted ? '<span style="color:#ff9e93;font-size:12px;margin-left:5px;">⬇降段</span>' : ''}
+                        <span style="font-size:12px;color:var(--text-muted);margin-left:8px;">净水 ${wSign} · 结余 ${h.rpAfter} RP · ${h.playerCount || 4}人${h.gameMode === 'ext8' ? '五同' : '经典'}</span>
+                      </div>
+                      <span style="font-size:11.5px;color:var(--text-muted);">${this.escapeHtml(this.formatFeedbackTime(h.ts))}</span>
+                    </div>
+                  `;
+                })
+                .join('')
+            : `<div class="fb-empty">暂无排位战绩记录，快开启第一局纯真人排位赛吧！</div>`;
+
+        this.open({
+          title: `📊 排位段位体系与个人战绩`,
+          bodyHtml: `
+            ${tabsHtml}
+            <h4 style="color:var(--gold-bright);font-size:14px;margin-bottom:8px;">🏅 八大竞技段位阶梯（青铜 → 闽江雀神）</h4>
+            <div class="rank-tier-grid">${tierCardsHtml}</div>
+            <h4 style="color:var(--gold-bright);font-size:14px;margin-bottom:8px;">📜 最近排位积分记录（最多展示 15 局）</h4>
+            <div class="fb-list" style="max-height:220px;">${histHtml}</div>
+          `,
+          footerButtons: [
+            { label: '⚔️ 返回排位参战', primary: true, onClick: () => { activeTab = 'overview'; mount(); } },
+            { label: '关闭', primary: false, onClick: () => this.close() }
+          ]
+        });
+      }
+
+      this.bodyEl.querySelectorAll('[data-rk-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          soundFX.playCardClick();
+          activeTab = btn.dataset.rkTab;
+          mount();
+        });
+      });
     };
 
     mount();

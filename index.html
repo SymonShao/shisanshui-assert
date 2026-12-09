@@ -519,6 +519,156 @@
       font-weight: 700;
     }
     .gf-btn.danger { background: rgba(145, 30, 28, 0.85); border-color: #f29d94; color: #ffe6e3; }
+    .gf-btn.ranked {
+      background: linear-gradient(180deg, #e04632 0%, #9b1c18 100%);
+      border-color: #ffd97d;
+      color: #fff3cc;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(224, 70, 50, 0.42);
+    }
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: rgba(180, 112, 66, 0.22);
+      border: 1px solid rgba(212, 149, 106, 0.65);
+      color: #e0a57a;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .rank-pill:hover { transform: translateY(-1px); filter: brightness(1.12); }
+    .room-card.ranked {
+      border-color: rgba(255, 134, 96, 0.72);
+      background: linear-gradient(145deg, rgba(84, 24, 18, 0.56), rgba(24, 13, 10, 0.92));
+      box-shadow: 0 0 18px rgba(214, 62, 42, 0.22);
+    }
+    .room-ranked-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #c92d22, #e58328);
+      color: #fff6d6;
+      border: 1px solid #ffe08a;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .rank-hero-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(96, 26, 20, 0.58), rgba(28, 16, 11, 0.92));
+      border: 1.5px solid rgba(255, 206, 106, 0.65);
+      margin-bottom: 12px;
+    }
+    .rank-emblem-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      flex-shrink: 0;
+      background: rgba(16, 9, 6, 0.86);
+      border: 2px solid #ffd966;
+      box-shadow: 0 0 20px rgba(255, 208, 102, 0.35);
+    }
+    .rank-prog-bar {
+      width: 100%;
+      max-width: 340px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .rank-prog-bar > div {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e04a32, #ffd966);
+    }
+    .rank-rules-box {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(214, 58, 40, 0.14);
+      border: 1px solid rgba(255, 146, 118, 0.48);
+      font-size: 13px;
+      line-height: 1.58;
+      color: #ffe8d6;
+      margin-bottom: 12px;
+    }
+    .rank-cta-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .rank-tier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .rank-tier-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 166, 80, 0.3);
+      background: rgba(255, 224, 160, 0.04);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .rank-tier-card.current {
+      border-color: #ffd966;
+      background: linear-gradient(135deg, rgba(112, 34, 22, 0.52), rgba(32, 18, 11, 0.9));
+      box-shadow: 0 0 14px rgba(255, 212, 102, 0.25);
+    }
+    .rank-lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .rank-lb-table th, .rank-lb-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid rgba(212, 166, 80, 0.2);
+      text-align: left;
+    }
+    .rank-lb-table th { color: var(--gold-bright); background: rgba(255, 215, 130, 0.07); }
+    .rank-lb-table tr.is-me { background: rgba(255, 206, 102, 0.12); }
+    .rank-delta-pos {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(40, 152, 92, 0.28);
+      border: 1px solid rgba(126, 242, 157, 0.65);
+      color: #9bf7b6;
+      margin-left: 5px;
+    }
+    .rank-delta-neg {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(168, 36, 32, 0.32);
+      border: 1px solid rgba(255, 146, 136, 0.65);
+      color: #ffb0a8;
+      margin-left: 5px;
+    }
 
     .settle-table { width: 100%; min-width: 560px; border-collapse: collapse; margin-top: 6px; }
     .settle-table th, .settle-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(212, 166, 80, 0.2); }
@@ -1059,6 +1209,7 @@
           <div class="lobby-user-meta">
             <h3>
               <span id="lobby-user-nickname">茶客</span>
+              <span id="lobby-user-rank" class="rank-pill" title="点击打开排位赛殿堂">🥉 青铜 III · 1000</span>
               <span id="lobby-user-title" class="ach-title-pill">🍵 初出茅庐</span>
               <span id="lobby-ws-pill" class="ws-pill">● 实时在线</span>
             </h3>
@@ -1067,6 +1218,7 @@
         </div>
 
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="lobby-ranked-btn" class="gf-btn ranked">⚔️ 排位赛</button>
           <button id="lobby-quick-match-btn" class="gf-btn primary">⚡ 快速匹配</button>
           <button id="lobby-create-modal-btn" class="gf-btn primary">➕ 创建房间</button>
           <span class="ach-btn-wrap">

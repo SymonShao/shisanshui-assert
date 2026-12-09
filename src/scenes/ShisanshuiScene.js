@@ -312,6 +312,7 @@ export class ShisanshuiScene extends Phaser.Scene {
   enterOfflineMode() {
     this.isMultiplayer = false;
     this.isSpectator = false;
+    this.isRankedRoom = false;
     this.mpRoom = null;
     this.gameMode = 'classic4';
     this.maxPlayers = 4;
@@ -357,9 +358,10 @@ export class ShisanshuiScene extends Phaser.Scene {
     if (!room) return;
     this.isMultiplayer = true;
     this.mpRoom = room;
+    this.isRankedRoom = Boolean(room.isRanked);
     this.gameMode = room.gameMode || 'classic4';
     this.maxPlayers = room.maxPlayers || room.seats.length || 4;
-    this.disableAutoArrange = room.disableAutoArrange !== false;
+    this.disableAutoArrange = this.isRankedRoom ? true : room.disableAutoArrange !== false;
     this.updateAutoArrangeButtonState();
     if (myUserId) this.myUserId = myUserId;
 
@@ -377,8 +379,12 @@ export class ShisanshuiScene extends Phaser.Scene {
 
     const seatedCount = room.seats.filter(Boolean).length;
     const specCount = room.spectators?.length || 0;
-    this.roomIdTxt?.setText(`房间：${room.id}${is8SeatMode ? ' (8人)' : ''}`);
-    this.modeTxt?.setText(`底注：${room.baseStake.toLocaleString()}/水`);
+    this.roomIdTxt?.setText(`房间：${room.id}${!this.isRankedRoom && is8SeatMode ? ' (8人)' : ''}`);
+    this.modeTxt?.setText(
+      this.isRankedRoom
+        ? `⚔️ 排位${is8SeatMode ? '(8人)' : ''} · ${room.baseStake.toLocaleString()}/水`
+        : `底注：${room.baseStake.toLocaleString()}/水`
+    );
     this.playersCountTxt?.setText(
       specCount > 0 ? `人数：${seatedCount}/${this.maxPlayers} (${specCount}观战)` : `人数：${seatedCount}/${this.maxPlayers}`
     );
@@ -589,10 +595,11 @@ export class ShisanshuiScene extends Phaser.Scene {
   }
 
   receiveMultiplayerDeal(payload, room, myUserId) {
+    if (payload.isRanked !== undefined) this.isRankedRoom = Boolean(payload.isRanked);
     if (payload.gameMode) this.gameMode = payload.gameMode;
     if (payload.maxPlayers) this.maxPlayers = payload.maxPlayers;
     if (payload.disableAutoArrange !== undefined) {
-      this.disableAutoArrange = Boolean(payload.disableAutoArrange);
+      this.disableAutoArrange = this.isRankedRoom ? true : Boolean(payload.disableAutoArrange);
     }
     this.isSpectator = false;
     this.clearPendingActionMp();
@@ -730,6 +737,8 @@ export class ShisanshuiScene extends Phaser.Scene {
     const customNames = {};
     const scoresForModal = {};
     const posToSeat = {};
+    const rankChangesByPos = {};
+    const seatRanksByPos = {};
 
     for (const sIdx of activeIndices) {
       const serverKey = `seat_${sIdx}`;
@@ -748,6 +757,10 @@ export class ShisanshuiScene extends Phaser.Scene {
       }
       customNames[posKey] = snap ? snap.nickname : this.seatWidgets[posKey]?.name || serverKey;
       scoresForModal[posKey] = payload.updatedScores[serverKey];
+      if (snap?.rank) seatRanksByPos[posKey] = snap.rank;
+      if (payload.rankChangesBySeat?.[serverKey]) {
+        rankChangesByPos[posKey] = payload.rankChangesBySeat[serverKey];
+      }
     }
 
     const relShootouts = (payload.settlement.shootouts || []).map((sh) => {
@@ -762,9 +775,19 @@ export class ShisanshuiScene extends Phaser.Scene {
 
     const topSIdx = Number(payload.settlement.topWinner.split('_')[1]);
     const hrSIdx = payload.settlement.homerunWinner ? Number(payload.settlement.homerunWinner.split('_')[1]) : -1;
+    const mySnapSeatIdx = payload.seatsSnapshot?.find((s) => s && s.userId === this.myUserId)?.seatIndex;
+    const myEffectiveSeatKey = !this.isSpectator
+      ? `seat_${this.mySeatIndex}`
+      : mySnapSeatIdx !== undefined
+      ? `seat_${mySnapSeatIdx}`
+      : null;
 
     const mappedSettlement = {
       mode: this.gameMode,
+      isRanked: Boolean(payload.isRanked || this.isRankedRoom),
+      rankChangesByPos,
+      seatRanksByPos,
+      myRankChange: myEffectiveSeatKey ? payload.rankChangesBySeat?.[myEffectiveSeatKey] || null : null,
       anyBaodaoDeclared: Boolean(payload.settlement.anyBaodaoDeclared),
       anyBaodaoSweep: Boolean(payload.settlement.anyBaodaoSweep),
       surrenderDoubledByHomerun: Boolean(payload.settlement.surrenderDoubledByHomerun),
@@ -2009,17 +2032,24 @@ export class ShisanshuiScene extends Phaser.Scene {
 
   updateAutoArrangeButtonState() {
     if (!this.autoArrangeBtnImg || !this.autoArrangeBtnTxt) return;
-    const locked = this.isMultiplayer && this.disableAutoArrange;
-    this.autoArrangeBtnTxt.setText(locked ? '🔒 禁自动理牌' : '⇄  自动理牌');
+    const locked = this.isMultiplayer && (this.isRankedRoom || this.disableAutoArrange);
+    this.autoArrangeBtnTxt.setText(
+      this.isMultiplayer && this.isRankedRoom ? '⚔️ 排位禁自动' : locked ? '🔒 禁自动理牌' : '⇄  自动理牌'
+    );
     this.autoArrangeBtnImg.setAlpha(locked ? 0.42 : 1);
     this.autoArrangeBtnTxt.setAlpha(locked ? 0.58 : 1);
   }
 
   cycleSmartArrangement() {
     if (this.isMultiplayer && this.hasSubmittedMp) return;
-    if (this.isMultiplayer && this.disableAutoArrange) {
+    if (this.isMultiplayer && (this.isRankedRoom || this.disableAutoArrange)) {
       soundFX.playErrorBuzz();
-      this.showCenterToast('🚫 房主已禁用自动理牌，请手动点选或拖拽摆牌！', '#FFB784');
+      this.showCenterToast(
+        this.isRankedRoom
+          ? '⚔️ 排位赛严禁使用自动理牌，请纯手动排兵布阵！'
+          : '🚫 房主已禁用自动理牌，请手动点选或拖拽摆牌！',
+        '#FFB784'
+      );
       return;
     }
     if (!this.smartPlans || this.smartPlans.length === 0) {

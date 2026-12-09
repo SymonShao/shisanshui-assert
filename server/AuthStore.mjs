@@ -11,6 +11,13 @@ import {
   getActivePlayerTitle,
   getUnclaimedAchievementCount
 } from '../src/engine/Achievements.js';
+import {
+  RANK_SEASON_ID,
+  RANK_SEASON_NAME,
+  ensureUserRankState,
+  buildPublicRankSummary,
+  applyRankedRoundSettlement
+} from '../src/engine/RankSystem.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
@@ -33,6 +40,7 @@ export class AuthStore {
       const parsed = JSON.parse(raw);
       for (const u of parsed.users || []) {
         ensureUserAchievementState(u);
+        ensureUserRankState(u);
         this.usersById.set(u.id, u);
         this.usersByUsername.set(u.username.toLowerCase(), u);
       }
@@ -77,6 +85,7 @@ export class AuthStore {
   sanitizeUser(u) {
     if (!u) return null;
     ensureUserAchievementState(u);
+    ensureUserRankState(u);
     return {
       id: u.id,
       username: u.username,
@@ -90,7 +99,8 @@ export class AuthStore {
       achievementStats: u.achievementStats || {},
       equippedTitleId: u.equippedTitleId || 'auto',
       unclaimedAchievementCount: getUnclaimedAchievementCount(u),
-      achievementTitle: getActivePlayerTitle(u)
+      achievementTitle: getActivePlayerTitle(u),
+      rankInfo: buildPublicRankSummary(u)
     };
   }
 
@@ -227,11 +237,73 @@ export class AuthStore {
     if (metrics.isTopWinner) u.wins = (u.wins || 0) + 1;
 
     const newlyUnlocked = applyRoundMetricsToStats(u, { ...metrics, alreadyIncremented: true });
+    let rankChange = null;
+    if (metrics.isRanked) {
+      rankChange = applyRankedRoundSettlement(u, {
+        netWater: metrics.netWater,
+        isTopWinner: metrics.isTopWinner,
+        shotOthers: metrics.shotOthers,
+        isHomerun: metrics.isHomerun,
+        isFoul: metrics.isFoul,
+        isSurrendered: metrics.isSurrendered,
+        playerCount: metrics.playerCount || 4,
+        gameMode: metrics.gameMode || 'classic4'
+      });
+    } else {
+      ensureUserRankState(u);
+    }
     this.schedulePersist();
     return {
       coins: u.coins,
       newlyUnlocked,
+      rankChange,
       user: this.sanitizeUser(u)
+    };
+  }
+
+  getRankedLeaderboard({ limit = 50, userId = null } = {}) {
+    const max = Math.min(100, Math.max(5, Number(limit) || 50));
+    const allPlayers = [];
+    for (const u of this.usersById.values()) {
+      const rs = ensureUserRankState(u);
+      if ((rs.games || 0) <= 0) continue;
+      const summary = buildPublicRankSummary(u);
+      allPlayers.push({
+        userId: u.id,
+        nickname: u.nickname,
+        avatarId: u.avatarId || 'hero',
+        title: getActivePlayerTitle(u),
+        rp: summary.rp,
+        peakRp: summary.peakRp,
+        rankId: summary.id,
+        rankName: summary.name,
+        rankBadge: summary.badge,
+        rankColor: summary.color,
+        games: summary.games,
+        wins: summary.wins,
+        winRate: summary.winRate,
+        bestWinStreak: summary.bestWinStreak,
+        homeruns: summary.homeruns
+      });
+    }
+
+    allPlayers.sort((a, b) => {
+      if (b.rp !== a.rp) return b.rp - a.rp;
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      return b.games - a.games;
+    });
+
+    const ranked = allPlayers.map((p, i) => ({ position: i + 1, ...p }));
+    const myIdx = userId ? ranked.findIndex((p) => p.userId === userId) : -1;
+    const myUser = userId ? this.usersById.get(userId) : null;
+
+    return {
+      seasonId: RANK_SEASON_ID,
+      seasonName: RANK_SEASON_NAME,
+      totalRankedPlayers: ranked.length,
+      items: ranked.slice(0, max),
+      myPosition: myIdx >= 0 ? myIdx + 1 : null,
+      myRank: myUser ? buildPublicRankSummary(myUser) : null
     };
   }
 

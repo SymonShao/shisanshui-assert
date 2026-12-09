@@ -163,9 +163,19 @@ export class AuthLobbyUI {
   }
 
   bindLobbyEvents() {
+    document.getElementById('lobby-ranked-btn')?.addEventListener('click', () => {
+      soundFX.playWinGuzheng();
+      this.overlay.openRankedModal('overview');
+    });
+
+    document.getElementById('lobby-user-rank')?.addEventListener('click', () => {
+      soundFX.playCardClick();
+      this.overlay.openRankedModal('overview');
+    });
+
     document.getElementById('lobby-create-modal-btn').addEventListener('click', () => {
       soundFX.playCardClick();
-      this.openCreateRoomModal();
+      this.openCreateRoomModal(false);
     });
 
     document.getElementById('lobby-quick-match-btn').addEventListener('click', () => {
@@ -232,15 +242,26 @@ export class AuthLobbyUI {
     });
   }
 
-  openCreateRoomModal() {
-    const defaultName = `${wsClient.user?.nickname || '榕城'}的雅间`;
+  openCreateRoomModal(defaultRanked = false) {
+    const nick = wsClient.user?.nickname || '榕城';
+    const defaultName = defaultRanked ? `${nick}的排位赛` : `${nick}的雅间`;
     this.overlay.open({
-      title: '🏮 创建福州十三水茶桌雅间',
+      title: defaultRanked ? '⚔️ 创建排位赛雅间（计段位·禁AI·禁自动理牌）' : '🏮 创建福州十三水茶桌雅间',
       bodyHtml: `
         <div style="display:flex;flex-direction:column;gap:14px;">
           <div class="gf-field">
+            <label>赛事类型</label>
+            <select id="cr-match-type" class="gf-select">
+              <option value="casual" ${defaultRanked ? '' : 'selected'}>🏮 普通娱乐房（可邀 AI 陪练 · 不计段位）</option>
+              <option value="ranked" ${defaultRanked ? 'selected' : ''}>⚔️ 排位赛（计段位积分 · 严禁AI · 强制禁自动理牌）</option>
+            </select>
+          </div>
+          <div id="cr-ranked-notice" class="rank-rules-box" style="display:${defaultRanked ? 'block' : 'none'};margin-bottom:0;">
+            ⚔️ <strong>排位赛竞技铁律：</strong> 本房间仅限真实玩家同台切磋，<strong>严禁添加 AI 陪练</strong>，且<strong>强制锁定禁用自动理牌</strong>，每局结束后实时结算段位积分（RP）并计入全服段位榜！
+          </div>
+          <div class="gf-field">
             <label>雅间名称</label>
-            <input id="cr-name" class="gf-input" type="text" maxlength="18" value="${defaultName}" />
+            <input id="cr-name" class="gf-input" type="text" maxlength="18" value="${this.escapeHtml(defaultName)}" />
           </div>
           <div class="gf-field">
             <label>房间模式与牌库规则</label>
@@ -252,7 +273,7 @@ export class AuthLobbyUI {
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div class="gf-field">
               <label>自动理牌权限</label>
-              <select id="cr-auto-arrange" class="gf-select">
+              <select id="cr-auto-arrange" class="gf-select" ${defaultRanked ? 'disabled' : ''}>
                 <option value="disabled" selected>🚫 禁用自动理牌（默认 · 纯手动）</option>
                 <option value="enabled">✅ 允许自动理牌（开启AI辅助）</option>
               </select>
@@ -294,12 +315,13 @@ export class AuthLobbyUI {
       footerButtons: [
         { label: '取消', primary: false, onClick: () => this.overlay.close() },
         {
-          label: '✨ 立即创建雅间',
+          label: defaultRanked ? '⚔️ 创建排位赛房间' : '✨ 立即创建雅间',
           primary: true,
           onClick: () => {
+            const isRanked = document.getElementById('cr-match-type').value === 'ranked';
             const name = document.getElementById('cr-name').value.trim();
             const gameMode = document.getElementById('cr-mode').value;
-            const disableAutoArrange = document.getElementById('cr-auto-arrange').value !== 'enabled';
+            const disableAutoArrange = isRanked ? true : document.getElementById('cr-auto-arrange').value !== 'enabled';
             const arrangeSeconds = Number(document.getElementById('cr-arrange-sec').value);
             const totalRounds = Number(document.getElementById('cr-rounds').value);
             const baseStake = Number(document.getElementById('cr-stake').value);
@@ -307,6 +329,7 @@ export class AuthLobbyUI {
             this.overlay.close();
             wsClient.send('CREATE_ROOM', {
               name,
+              isRanked,
               gameMode,
               disableAutoArrange,
               arrangeSeconds,
@@ -317,6 +340,26 @@ export class AuthLobbyUI {
           }
         }
       ]
+    });
+
+    const typeSel = document.getElementById('cr-match-type');
+    const autoSel = document.getElementById('cr-auto-arrange');
+    const noticeEl = document.getElementById('cr-ranked-notice');
+    const nameInput = document.getElementById('cr-name');
+    typeSel?.addEventListener('change', () => {
+      const ranked = typeSel.value === 'ranked';
+      if (noticeEl) noticeEl.style.display = ranked ? 'block' : 'none';
+      if (autoSel) {
+        if (ranked) {
+          autoSel.value = 'disabled';
+          autoSel.disabled = true;
+        } else {
+          autoSel.disabled = false;
+        }
+      }
+      if (nameInput && (nameInput.value === `${nick}的雅间` || nameInput.value === `${nick}的排位赛`)) {
+        nameInput.value = ranked ? `${nick}的排位赛` : `${nick}的雅间`;
+      }
     });
   }
 
@@ -746,6 +789,14 @@ export class AuthLobbyUI {
     document.getElementById('lobby-user-coins').textContent = Number(user.coins || 0).toLocaleString();
     document.getElementById('lobby-user-stats').textContent = `${user.wins || 0}胜 / ${user.gamesPlayed || 0}局`;
 
+    const rankEl = document.getElementById('lobby-user-rank');
+    if (rankEl && user.rankInfo) {
+      rankEl.textContent = `${user.rankInfo.badge} ${user.rankInfo.name} · ${user.rankInfo.rp}分`;
+      rankEl.style.color = user.rankInfo.color || '#e0a57a';
+      rankEl.style.borderColor = user.rankInfo.border || 'rgba(212, 149, 106, 0.65)';
+      rankEl.style.background = user.rankInfo.bg || 'rgba(180, 112, 66, 0.22)';
+    }
+
     const titleEl = document.getElementById('lobby-user-title');
     if (titleEl && user.achievementTitle) {
       titleEl.textContent = `${user.achievementTitle.badge} ${user.achievementTitle.title}`;
@@ -772,20 +823,22 @@ export class AuthLobbyUI {
       .map((r) => {
         const maxP = r.maxPlayers || 4;
         const isExt8 = r.gameMode === 'ext8' || maxP > 4;
+        const isRanked = Boolean(r.isRanked);
         const isWaiting = r.phase === 'waiting' && r.playerCount < maxP;
         const statusLabel =
           r.phase === 'waiting'
             ? `候场中 ${r.playerCount}/${maxP}`
             : `第 ${r.roundCurrent}/${r.totalRounds} 局对战中`;
         const modeTag = isExt8 ? '🔥 8人五同' : '🏮 经典4人';
-        const autoTag = r.disableAutoArrange !== false ? '🚫禁自动' : '✅可自动';
+        const autoTag = isRanked ? '🚫禁AI·🚫禁自动' : r.disableAutoArrange !== false ? '🚫禁自动' : '✅可自动';
         const specBadge = r.spectatorCount > 0 ? ` · 👁 ${r.spectatorCount}人观战` : '';
         const lockIcon = r.hasPassword ? '🔒 ' : '';
+        const rankedBadge = isRanked ? `<span class="room-ranked-badge">⚔️ 排位赛</span>` : '';
 
         return `
-          <div class="room-card" data-room-id="${r.id}" data-has-pwd="${r.hasPassword ? '1' : '0'}" data-room-name="${this.escapeHtml(r.name)}">
+          <div class="room-card ${isRanked ? 'ranked' : ''}" data-room-id="${r.id}" data-has-pwd="${r.hasPassword ? '1' : '0'}" data-room-name="${this.escapeHtml(r.name)}">
             <div class="room-card-top">
-              <div class="room-title">${lockIcon}${this.escapeHtml(r.name)}</div>
+              <div class="room-title">${rankedBadge}${lockIcon}${this.escapeHtml(r.name)}</div>
               <span class="room-code-badge">#${r.id}</span>
             </div>
             <div class="room-visual-row">
@@ -802,7 +855,7 @@ export class AuthLobbyUI {
                 <button class="gf-btn card-spectate-btn" data-room-id="${r.id}" style="padding:4px 10px;font-size:12px;">👁 观战</button>
                 ${
                   isWaiting
-                    ? `<button class="gf-btn primary card-join-btn" data-room-id="${r.id}" style="padding:4px 12px;font-size:12px;">入座 →</button>`
+                    ? `<button class="gf-btn ${isRanked ? 'ranked' : 'primary'} card-join-btn" data-room-id="${r.id}" style="padding:4px 12px;font-size:12px;">${isRanked ? '⚔️ 应战 →' : '入座 →'}</button>`
                     : ''
                 }
               </div>
@@ -855,12 +908,17 @@ export class AuthLobbyUI {
 
     this.waitingPanel.classList.add('visible');
     const isExt8 = room.gameMode === 'ext8' || room.seats.length > 4;
+    const isRanked = Boolean(room.isRanked);
     const modeLabel = isExt8 ? '🔥 4~8人扩展场(加色五同)' : '🏮 经典四人场';
-    const autoLabel = room.disableAutoArrange !== false ? '🚫 禁用自动理牌' : '✅ 允许自动理牌';
+    const autoLabel = isRanked
+      ? '⚔️ 排位铁律：禁AI · 禁自动理牌'
+      : room.disableAutoArrange !== false
+      ? '🚫 禁用自动理牌'
+      : '✅ 允许自动理牌';
     const secLabel = `${room.arrangeSeconds || 300}秒限时`;
     const specCount = room.spectators?.length || 0;
     const specTxt = specCount > 0 ? `  ·  👁 ${specCount}人旁观` : '';
-    document.getElementById('wait-room-title').textContent = `🏮 ${room.name}`;
+    document.getElementById('wait-room-title').textContent = isRanked ? `⚔️ [排位赛] ${room.name}` : `🏮 ${room.name}`;
     document.getElementById('wait-room-sub').textContent = `房号：${room.id}  ·  ${modeLabel}  ·  ${autoLabel}  ·  ${secLabel}  ·  底注 ${room.baseStake.toLocaleString()}/水${specTxt}`;
 
     const myId = wsClient.user?.id;
@@ -880,12 +938,12 @@ export class AuthLobbyUI {
     seatsGrid.innerHTML = room.seats
       .map((s, idx) => {
         if (!s) {
-          let emptyAction = `<span style="font-size:11px;color:#8e7c62;">等待牌友加入…</span>`;
+          let emptyAction = `<span style="font-size:11px;color:#8e7c62;">${isRanked ? '⚔️ 等待真实牌友入座…' : '等待牌友加入…'}</span>`;
           if (isSpectator) {
             emptyAction = isBroke
               ? `<span style="font-size:11px;color:#ff9e93;">💸 筹码已输光 · 仅可观战</span>`
               : `<button class="gf-btn primary wait-sit-here-btn" data-seat="${idx}" style="padding:4px 12px;font-size:12px;margin-top:4px;">🪑 点击坐下</button>`;
-          } else if (isHost) {
+          } else if (isHost && !isRanked) {
             emptyAction = `<button class="gf-btn wait-slot-bot-btn" data-seat="${idx}" style="padding:4px 10px;font-size:12px;margin-top:4px;">+ 邀AI陪练</button>`;
           }
           return `
@@ -901,6 +959,10 @@ export class AuthLobbyUI {
         const hostCrown = isSeatHost ? '👑 ' : '';
         const statusTxt = isSeatHost ? '✔ 房主已准备' : s.ready ? '✔ 已准备' : '⏳ 未准备';
         const statusColor = isSeatHost || s.ready ? '#9ef2b8' : '#ffd480';
+        const seatRankHtml =
+          s.rank && !s.isBot
+            ? `<div style="font-size:11px;color:${s.rank.rankColor || '#ffd966'};font-weight:700;">${s.rank.rankBadge} ${this.escapeHtml(s.rank.rankName)} · ${s.rank.rankRp}分</div>`
+            : '';
 
         let kickActionHtml = '';
         if (isHost && !isSeatHost) {
@@ -913,6 +975,7 @@ export class AuthLobbyUI {
           <div class="waiting-seat-card occupied">
             <img src="assets/avatars/avatar_${s.avatarId || 'hero'}.webp" alt="${this.escapeHtml(s.nickname)}" />
             <div style="font-size:13px;font-weight:700;color:var(--gold-bright);">${hostCrown}${this.escapeHtml(s.nickname)}</div>
+            ${seatRankHtml}
             <div style="font-size:12px;color:${statusColor};">${statusTxt}</div>
             ${kickActionHtml}
           </div>
@@ -947,19 +1010,24 @@ export class AuthLobbyUI {
     const hasEmpty = room.seats.some((s) => s === null);
     const seatedCount = room.seatedCount ?? room.seats.filter(Boolean).length;
     const agreedCount = room.agreedCount ?? room.seats.filter((s) => s && (s.userId === room.hostId || s.ready)).length;
-    const canStartNow = seatedCount >= 2 && agreedCount === seatedCount;
+    const hasAnyBot = room.seats.some((s) => s && s.isBot);
+    const canStartNow = seatedCount >= 2 && agreedCount === seatedCount && (!isRanked || !hasAnyBot);
 
     hintTxt.innerHTML = isSpectator
       ? isBroke
         ? `<span style="color:#ffb3a7;">💸 您的场上筹码已输光，已自动转为观战（无法入座继续游戏，可旁观或返回大厅补给茶资）</span>`
         : `<span style="color:#9ef2b8;">👁 您当前在观战席（点击空位的「🪑 点击坐下」即可上桌参战）</span>`
+      : isRanked
+      ? `⚔️ 排位准备进度：<strong style="color:${
+          canStartNow ? '#8ef5b0' : '#ffd480'
+        };">${agreedCount} / ${seatedCount} 真人已准备</strong>（纯真人禁AI · 强制禁自动理牌 · ≥2人即可开赛）`
       : `准备进度：<strong style="color:${
           canStartNow ? '#8ef5b0' : '#ffd480'
         };">${agreedCount} / ${seatedCount} 人已准备</strong>（≥2人且在座全员准备即可开始）`;
 
-    addBotBtn.style.display = isHost && hasEmpty ? 'inline-block' : 'none';
+    addBotBtn.style.display = isHost && hasEmpty && !isRanked ? 'inline-block' : 'none';
     if (fillBotsBtn) {
-      fillBotsBtn.style.display = isHost && hasEmpty ? 'inline-block' : 'none';
+      fillBotsBtn.style.display = isHost && hasEmpty && !isRanked ? 'inline-block' : 'none';
       fillBotsBtn.textContent = `⚡ 补满${room.seats.length}人AI`;
     }
     startBtn.style.display = isHost ? 'inline-block' : 'none';
@@ -967,12 +1035,16 @@ export class AuthLobbyUI {
       startBtn.disabled = !canStartNow;
       startBtn.style.opacity = canStartNow ? '1' : '0.5';
       startBtn.style.cursor = canStartNow ? 'pointer' : 'not-allowed';
-      if (seatedCount < 2) {
-        startBtn.textContent = `🔒 至少需2人在座 (${seatedCount}/2)`;
+      if (isRanked && hasAnyBot) {
+        startBtn.textContent = `🚫 排位赛不允许AI`;
+      } else if (seatedCount < 2) {
+        startBtn.textContent = isRanked
+          ? `🔒 排位需≥2名真人 (${seatedCount}/2)`
+          : `🔒 至少需2人在座 (${seatedCount}/2)`;
       } else if (!canStartNow) {
         startBtn.textContent = `🔒 等待全员准备 (${agreedCount}/${seatedCount})`;
       } else {
-        startBtn.textContent = `🔥 开始 ${seatedCount} 人牌局`;
+        startBtn.textContent = isRanked ? `⚔️ 开启 ${seatedCount} 人排位赛` : `🔥 开始 ${seatedCount} 人牌局`;
       }
     }
 

@@ -156,6 +156,17 @@ export class WsClient {
     return data;
   }
 
+  async fetchRankedLeaderboard(limit = 50) {
+    const headers = {};
+    if (this.token) headers.Authorization = `Bearer ${this.token}`;
+    const res = await fetch(`${this.basePrefix}/api/ranked/leaderboard?limit=${encodeURIComponent(limit)}`, { headers });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `获取段位榜失败 (${res.status})`);
+    }
+    return data;
+  }
+
   logout() {
     this.manualClosed = true;
     this.stopTimers();
