@@ -265,6 +265,48 @@
     .lobby-topbar .gf-btn { padding: 7px 13px; font-size: 13.5px; }
     .lobby-user-card { display: flex; align-items: center; gap: 10px; }
     .lobby-user-card img { width: 48px; height: 48px; border-radius: 50%; cursor: pointer; }
+    .avatar-curse-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .avatar-curse-wrap.has-curse img {
+      box-shadow: 0 0 0 2px #ff6e84, 0 0 14px rgba(214, 58, 122, 0.72);
+    }
+    .avatar-curse-tag {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.3;
+      white-space: nowrap;
+      color: #ffe3eb;
+      background: linear-gradient(90deg, rgba(84, 16, 56, 0.96), rgba(154, 24, 48, 0.96));
+      border: 1px solid #ff8aa2;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 10px rgba(236, 72, 120, 0.55);
+      z-index: 6;
+      pointer-events: none;
+    }
+    .avatar-curse-tag.visible { display: inline-flex; }
+    .curse-active-banner {
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, rgba(94, 18, 52, 0.52), rgba(28, 12, 26, 0.92));
+      border: 1.5px solid rgba(255, 124, 152, 0.72);
+      color: #ffe2ea;
+      font-size: 13px;
+      line-height: 1.5;
+    }
     .lobby-user-meta h3 {
       font-size: 17px;
       color: var(--gold-bright);
@@ -1543,7 +1585,10 @@
     <div class="lobby-shell">
       <header class="lobby-topbar">
         <div class="lobby-user-card">
-          <img id="lobby-user-avatar" src="assets/avatars/avatar_hero.webp" alt="头像" title="点击修改昵称或切换形象" />
+          <div id="lobby-avatar-wrap" class="avatar-curse-wrap">
+            <span id="lobby-avatar-curse" class="avatar-curse-tag"></span>
+            <img id="lobby-user-avatar" src="assets/avatars/avatar_hero.webp" alt="头像" title="点击修改昵称或切换形象" />
+          </div>
           <div class="lobby-user-meta">
             <h3>
               <span id="lobby-user-nickname">茶客</span>

@@ -423,8 +423,10 @@ export class ShisanshuiScene extends Phaser.Scene {
           widget.updateScore(0);
           widget.setHost(false);
           widget.setStamp(null);
+          widget.setCurseTitle(null);
         } else {
           widget.container.setVisible(false);
+          widget.setCurseTitle(null);
         }
       } else {
         widget.container.setVisible(true).setAlpha(seatData.online ? 1.0 : 0.6);
@@ -432,6 +434,7 @@ export class ShisanshuiScene extends Phaser.Scene {
         const suffix = `${seatData.online ? '' : '(离线)'}${surrTag}`;
         widget.setIdentity(seatData.avatarId || 'hero', `${seatData.nickname}${suffix}`, seatData.coins);
         widget.setHost(seatData.userId === room.hostId);
+        widget.setCurseTitle(seatData.curseTitle || null);
 
         if (room.phase === 'arranging') {
           if (seatData.surrendered) {
@@ -754,6 +757,7 @@ export class ShisanshuiScene extends Phaser.Scene {
         // Keep busted player's seat widget visible during the final round's showdown reveal & payout animation!
         this.seatWidgets[posKey].container.setVisible(true).setAlpha(1);
         this.seatWidgets[posKey].setIdentity(snap.avatarId || 'hero', snap.nickname, snap.coins);
+        this.seatWidgets[posKey].setCurseTitle?.(snap.curseTitle || null);
       }
       customNames[posKey] = snap ? snap.nickname : this.seatWidgets[posKey]?.name || serverKey;
       scoresForModal[posKey] = payload.updatedScores[serverKey];
@@ -1291,17 +1295,34 @@ export class ShisanshuiScene extends Phaser.Scene {
       .setVisible(false);
     container.add(stamp);
 
+    // Forced 7-day negative curse title floating directly above the player's avatar frame!
+    const curseY = Math.max(20, avatarY - (compact ? 50 : 60));
+    const curseContainer = this.add.container(avatarX, curseY).setVisible(false);
+    const curseBg = this.add.graphics();
+    const curseTxt = this.add
+      .text(0, 0, '', {
+        fontFamily: '"PingFang SC", "Apple Color Emoji", sans-serif',
+        fontSize: compact ? '13px' : '15px',
+        fontStyle: 'bold',
+        color: '#FFE3EC'
+      })
+      .setOrigin(0.5);
+    curseContainer.add([curseBg, curseTxt]);
+    container.add(curseContainer);
+
     const widget = {
       posKey,
       avatarId: defaultAvatar,
       name: defaultName,
       coins: defaultScore,
       mood,
+      curseTitle: null,
       container,
       avatar,
       crown,
       halo,
       stamp,
+      curseContainer,
       nameTxt,
       scoreTxt,
       avatarX,
@@ -1316,6 +1337,32 @@ export class ShisanshuiScene extends Phaser.Scene {
         nameTxt.setText(n.length > 8 ? `${n.slice(0, 7)}…` : n);
       },
       setHost: (flag) => crown.setVisible(Boolean(flag)),
+      setCurseTitle: (ct) => {
+        const active = ct && ct.title && (!ct.expiresAt || ct.expiresAt > Date.now()) ? ct : null;
+        widget.curseTitle = active;
+        if (!active) {
+          curseContainer.setVisible(false);
+          stamp.setPosition(avatarX + stampOffset.x, avatarY + stampOffset.y);
+          return;
+        }
+        const label = `${active.badge || '☠️'} ${active.title}`;
+        curseTxt.setText(label);
+        const w = Math.max(compact ? 86 : 102, Math.ceil(curseTxt.width) + (compact ? 18 : 22));
+        const h = compact ? 24 : 28;
+        const borderHex = active.rarity === 'mythic' ? 0xff7088 : active.rarity === 'legendary' ? 0xffb85c : 0xd88cff;
+        curseBg.clear();
+        curseBg.fillStyle(0x3a0c2a, 0.94);
+        curseBg.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+        curseBg.lineStyle(1.8, borderHex, 0.95);
+        curseBg.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+        curseContainer.setVisible(true);
+        // Keep ready stamp clear above the curse banner for bottom-pill avatars
+        if (stampOffset.y < -40) {
+          stamp.setPosition(avatarX + stampOffset.x, avatarY + stampOffset.y - 30);
+        } else {
+          stamp.setPosition(avatarX + stampOffset.x, avatarY + stampOffset.y);
+        }
+      },
       setIdentity: (avatarId, nickname, coins) => {
         widget.avatarId = avatarId || 'hero';
         widget.setName(nickname);
@@ -1492,6 +1539,8 @@ export class ShisanshuiScene extends Phaser.Scene {
     this.seatWidgets.right.setHost(false);
     this.seatWidgets.bottom.setIdentity('hero', '我', this.scores.hero);
     this.seatWidgets.bottom.setHost(false);
+    this.syncOfflineHeroCurseTitle();
+    ['top', 'left', 'right'].forEach((pk) => this.seatWidgets[pk]?.setCurseTitle?.(null));
     POS_KEYS.forEach((pk) => this.seatWidgets[pk].container.setVisible(true).setAlpha(1));
 
     this.roundText?.setText(`局数：第 ${this.roundCurrent}/${this.roundTotal} 局`);
@@ -2877,6 +2926,14 @@ export class ShisanshuiScene extends Phaser.Scene {
     } else {
       this.achHudBadge.setVisible(false);
     }
+    if (!this.isMultiplayer) {
+      this.syncOfflineHeroCurseTitle();
+    }
+  }
+
+  syncOfflineHeroCurseTitle() {
+    const ct = window.__WEB_OVERLAY__?.getActiveCurseTitleForUI?.() || null;
+    this.seatWidgets?.bottom?.setCurseTitle?.(ct);
   }
 
   createBottomControls() {

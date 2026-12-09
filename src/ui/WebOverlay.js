@@ -8,6 +8,7 @@ import {
   ensureUserAchievementState,
   applyRoundMetricsToStats,
   buildAchievementViewData,
+  getActiveCurseTitle,
   getUnclaimedAchievementCount
 } from '../engine/Achievements.js';
 import {
@@ -624,6 +625,11 @@ export class WebOverlay {
     return getUnclaimedAchievementCount(profile);
   }
 
+  getActiveCurseTitleForUI() {
+    const { profile } = this.getActiveAchievementProfile();
+    return getActiveCurseTitle(profile);
+  }
+
   recordOfflineRoundAchievements(metrics) {
     const profile = this.loadOfflineAchievementProfile();
     profile.coins = Math.max(0, Number(this.getScene()?.scores?.hero ?? profile.coins));
@@ -697,7 +703,9 @@ export class WebOverlay {
           ? `<div class="ach-toast-desc" style="font-size:12.5px;color:#f5ead4;line-height:1.38;margin-top:2px;">${descTxt}</div>`
           : '';
         const titleGrantLine = ach.grantTitle
-          ? `<div style="font-size:12px;color:${ach.grantTitle.color};font-weight:700;margin-top:2px;">🎖️ 荣获限定称号：【${ach.grantTitle.badge} ${ach.grantTitle.title}】</div>`
+          ? ach.isNegative || ach.grantTitle.isNegative
+            ? `<div style="font-size:12px;color:#ff94aa;font-weight:800;margin-top:2px;">☠️ 强制悬挂头像框上方 7 天：【${ach.grantTitle.badge} ${ach.grantTitle.title}】（可被新负向称号替代）</div>`
+            : `<div style="font-size:12px;color:${ach.grantTitle.color};font-weight:700;margin-top:2px;">🎖️ 荣获限定称号：【${ach.grantTitle.badge} ${ach.grantTitle.title}】</div>`
           : '';
         toast.innerHTML = `
           <div style="font-size:28px;line-height:1;flex-shrink:0;">${ach.icon || '🏆'}</div>
@@ -729,10 +737,19 @@ export class WebOverlay {
     const mount = (activeCat) => {
       const { isOnline, profile } = this.getActiveAchievementProfile();
       const view = buildAchievementViewData(profile);
+      const activeCurse = getActiveCurseTitle(profile);
       const totalPct = Math.round((view.unlockedCount / Math.max(1, view.totalCount)) * 100);
       const activeTitleId = view.titleInfo.id;
       const unlockedTitleCnt = view.unlockedTitles.allUnlocked.length;
       const totalTitleCnt = RANK_TITLES.length + EXCLUSIVE_TITLES.length;
+
+      const curseBannerHtml = activeCurse
+        ? `<div class="curse-active-banner">
+             ☠️ <strong>负向厄运称号强制生效中：</strong>
+             <span style="color:#ffd3df;font-weight:800;">【${activeCurse.badge} ${this.escapeHtml(activeCurse.title)}】</span>
+             已强制悬挂于您的头像框上方（剩余 <strong>${this.escapeHtml(activeCurse.remainingText)}</strong>，持续 7 天不可提前摘除，仅可被新解锁的负向称号替代！）
+           </div>`
+        : '';
 
       const allTabs = [
         ...ACHIEVEMENT_CATEGORIES,
@@ -759,14 +776,19 @@ export class WebOverlay {
         const recMap = profile.achievements || {};
         const renderTitleCard = (t, unlocked, descTxt) => {
           const rarity = RARITY_META[t.rarity] || RARITY_META.common;
+          const isCurseActiveThis = Boolean(activeCurse && activeCurse.id === t.id);
           const isEq = activeTitleId === t.id;
-          const btnHtml = isEq
+          const btnHtml = isCurseActiveThis
+            ? `<span class="ach-status-claimed" style="color:#ff94aa;">☠️ 强制悬挂中 (${this.escapeHtml(activeCurse.remainingText)})</span>`
+            : isEq
             ? `<span class="ach-status-claimed">✔ 佩戴中</span>`
             : unlocked
             ? `<button class="gf-btn primary ach-equip-title-btn" data-title-id="${t.id}" style="padding:4px 11px;font-size:12px;">✨ 佩戴</button>`
             : `<span class="ach-status-locked">🔒 未解锁</span>`;
           return `
-            <div class="title-wall-card ${isEq ? 'equipped' : unlocked ? '' : 'locked'}" style="border-color:${unlocked ? rarity.border : 'rgba(212,166,80,0.2)'};">
+            <div class="title-wall-card ${isEq || isCurseActiveThis ? 'equipped' : unlocked ? '' : 'locked'}" style="border-color:${
+            isCurseActiveThis ? '#ff7c98' : unlocked ? rarity.border : 'rgba(212,166,80,0.2)'
+          };">
               <div style="min-width:0;">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                   <span style="font-size:14px;font-weight:800;color:${t.color};">${t.badge} ${t.title}</span>
@@ -867,6 +889,7 @@ export class WebOverlay {
             <div>${claimAllBtnHtml}</div>
           </div>
           <div class="gallery-tabs">${tabsHtml}</div>
+          ${curseBannerHtml}
           ${contentHtml}
         `,
         footerButtons: [{ label: '关闭成就殿堂', primary: true, onClick: () => this.close() }]
@@ -1372,7 +1395,10 @@ export class WebOverlay {
                     <td style="font-weight:800;color:${p.position <= 3 ? '#ffd966' : 'var(--text-cream)'};">${posMedal}</td>
                     <td>
                       <div style="display:flex;align-items:center;gap:8px;">
-                        <img src="assets/avatars/avatar_${this.escapeHtml(p.avatarId || 'hero')}.webp" style="width:28px;height:28px;border-radius:50%;" />
+                        <div class="avatar-curse-wrap ${p.curseTitle ? 'has-curse' : ''}">
+                          ${p.curseTitle ? `<span class="avatar-curse-tag visible" style="font-size:9.5px;padding:0 5px;top:-9px;">${p.curseTitle.badge} ${this.escapeHtml(p.curseTitle.title)}</span>` : ''}
+                          <img src="assets/avatars/avatar_${this.escapeHtml(p.avatarId || 'hero')}.webp" style="width:28px;height:28px;border-radius:50%;" />
+                        </div>
                         <div>
                           <div style="font-weight:700;color:var(--gold-bright);">${this.escapeHtml(p.nickname)}${isMe ? ' <span style="font-size:11px;color:#98f5b4;">(我)</span>' : ''}</div>
                           <div style="font-size:11px;color:${p.title?.color || '#c4b293'};">${p.title?.badge || ''} ${this.escapeHtml(p.title?.title || '')}</div>

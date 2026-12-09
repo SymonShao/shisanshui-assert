@@ -9,6 +9,7 @@ import {
   ensureUserAchievementState,
   applyRoundMetricsToStats,
   getActivePlayerTitle,
+  getActiveCurseTitle,
   getUnclaimedAchievementCount
 } from '../src/engine/Achievements.js';
 import {
@@ -100,6 +101,7 @@ export class AuthStore {
       equippedTitleId: u.equippedTitleId || 'auto',
       unclaimedAchievementCount: getUnclaimedAchievementCount(u),
       achievementTitle: getActivePlayerTitle(u),
+      activeCurseTitle: getActiveCurseTitle(u),
       rankInfo: buildPublicRankSummary(u)
     };
   }
@@ -273,6 +275,7 @@ export class AuthStore {
         nickname: u.nickname,
         avatarId: u.avatarId || 'hero',
         title: getActivePlayerTitle(u),
+        curseTitle: getActiveCurseTitle(u),
         rp: summary.rp,
         peakRp: summary.peakRp,
         rankId: summary.id,

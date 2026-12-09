@@ -6,6 +6,7 @@ import {
   settleFourPlayerRound
 } from '../src/engine/ShisanshuiEngine.js';
 import { buildPublicRankSummary } from '../src/engine/RankSystem.js';
+import { getActiveCurseTitle } from '../src/engine/Achievements.js';
 
 const BOT_PROFILES = [
   { nickname: '榕城阿杰·AI', avatarId: 'ajie' },
@@ -150,6 +151,14 @@ export class RoomManager {
     };
   }
 
+  getSeatCurseTitle(seat) {
+    if (!seat || seat.isBot) return null;
+    const realUid = seat.originalUserId || seat.userId;
+    const u = realUid ? this.authStore.usersById.get(realUid) : null;
+    if (!u) return null;
+    return getActiveCurseTitle(u);
+  }
+
   getSeatRankMeta(seat) {
     if (!seat || seat.isBot) return null;
     const realUid = seat.originalUserId || seat.userId;
@@ -240,7 +249,8 @@ export class RoomManager {
               submitted: s.submitted,
               surrendered: Boolean(s.surrendered),
               inRound: Boolean(s.inRound),
-              rank: this.getSeatRankMeta(s)
+              rank: this.getSeatRankMeta(s),
+              curseTitle: this.getSeatCurseTitle(s)
             }
           : null
       )
@@ -1405,7 +1415,8 @@ export class RoomManager {
             avatarId: s.avatarId,
             coins: s.coins,
             isBot: s.isBot,
-            rank: this.getSeatRankMeta(s)
+            rank: this.getSeatRankMeta(s),
+            curseTitle: this.getSeatCurseTitle(s)
           }
         : null
     );

@@ -803,6 +803,21 @@ export class AuthLobbyUI {
       titleEl.style.color = user.achievementTitle.color || '#f7d788';
     }
 
+    const curseWrap = document.getElementById('lobby-avatar-wrap');
+    const curseEl = document.getElementById('lobby-avatar-curse');
+    const ct = user.activeCurseTitle && user.activeCurseTitle.expiresAt > Date.now() ? user.activeCurseTitle : null;
+    if (curseWrap && curseEl) {
+      curseWrap.classList.toggle('has-curse', Boolean(ct));
+      curseEl.classList.toggle('visible', Boolean(ct));
+      if (ct) {
+        curseEl.textContent = `${ct.badge} ${ct.title}`;
+        curseWrap.title = `☠️ 负向厄运称号强制悬挂中（剩余 ${ct.remainingText || '7天'}，可被新负向称号替代）`;
+      } else {
+        curseEl.textContent = '';
+        curseWrap.title = '点击修改昵称或切换形象';
+      }
+    }
+
     const badgeEl = document.getElementById('lobby-ach-badge');
     const unclaimed = Number(user.unclaimedAchievementCount || 0);
     if (badgeEl) {
@@ -971,9 +986,17 @@ export class AuthLobbyUI {
           }</button>`;
         }
 
+        const seatCurse = s.curseTitle && s.curseTitle.expiresAt > Date.now() ? s.curseTitle : null;
+        const seatCurseTag = seatCurse
+          ? `<span class="avatar-curse-tag visible" title="负向称号强制悬挂（剩 ${this.escapeHtml(seatCurse.remainingText || '')}）">${seatCurse.badge} ${this.escapeHtml(seatCurse.title)}</span>`
+          : '';
+
         return `
           <div class="waiting-seat-card occupied">
-            <img src="assets/avatars/avatar_${s.avatarId || 'hero'}.webp" alt="${this.escapeHtml(s.nickname)}" />
+            <div class="avatar-curse-wrap ${seatCurse ? 'has-curse' : ''}" style="margin-top:${seatCurse ? '8px' : '0'};">
+              ${seatCurseTag}
+              <img src="assets/avatars/avatar_${s.avatarId || 'hero'}.webp" alt="${this.escapeHtml(s.nickname)}" />
+            </div>
             <div style="font-size:13px;font-weight:700;color:var(--gold-bright);">${hostCrown}${this.escapeHtml(s.nickname)}</div>
             ${seatRankHtml}
             <div style="font-size:12px;color:${statusColor};">${statusTxt}</div>

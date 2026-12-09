@@ -585,12 +585,80 @@ export const ACHIEVEMENTS = [
 ];
 
 export const ACHIEVEMENT_MAP = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
+export const CURSE_TITLE_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 1 week (7 days)
+
+const RARITY_WEIGHT = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
+
 export const EXCLUSIVE_TITLES = ACHIEVEMENTS.filter((a) => a.grantTitle).map((a) => ({
   ...a.grantTitle,
+  isNegative: Boolean(a.isNegative || a.category === 'curse'),
   sourceAchievementId: a.id,
   sourceAchievementName: a.name
 }));
 export const EXCLUSIVE_TITLE_MAP = new Map(EXCLUSIVE_TITLES.map((t) => [t.id, t]));
+
+export function formatCurseRemaining(ms) {
+  const safe = Math.max(0, Number(ms || 0));
+  const totalMins = Math.ceil(safe / 60000);
+  if (totalMins <= 1) return '不足 1 分钟';
+  const days = Math.floor(totalMins / (60 * 24));
+  const hours = Math.floor((totalMins % (60 * 24)) / 60);
+  const mins = totalMins % 60;
+  if (days > 0) return hours > 0 ? `${days}天${hours}小时` : `${days}天`;
+  if (hours > 0) return mins > 0 ? `${hours}小时${mins}分` : `${hours}小时`;
+  return `${mins}分钟`;
+}
+
+/**
+ * Returns the currently active forced negative title (pinned above avatar frame for 7 days),
+ * or `null` if none is active or the 7-day duration has expired (auto-clears expired state).
+ */
+export function getActiveCurseTitle(user, now = Date.now()) {
+  const ct = user?.activeCurseTitle;
+  if (!ct || typeof ct !== 'object' || !ct.id || !ct.expiresAt) return null;
+  const remainingMs = Number(ct.expiresAt) - now;
+  if (remainingMs <= 0) {
+    if (user && Object.prototype.hasOwnProperty.call(user, 'activeCurseTitle')) {
+      user.activeCurseTitle = null;
+    }
+    return null;
+  }
+  return {
+    id: ct.id,
+    title: ct.title,
+    badge: ct.badge,
+    color: ct.color || '#ff8a80',
+    rarity: ct.rarity || 'epic',
+    isNegative: true,
+    sourceAchievementId: ct.sourceAchievementId || '',
+    sourceAchievementName: ct.sourceAchievementName || '',
+    appliedAt: Number(ct.appliedAt || now),
+    expiresAt: Number(ct.expiresAt),
+    remainingMs,
+    remainingText: formatCurseRemaining(remainingMs)
+  };
+}
+
+/**
+ * Forcibly assigns (or replaces) a player's 7-day negative curse title pinned above their avatar frame.
+ */
+export function applyForcedCurseTitle(user, achievementDef, now = Date.now()) {
+  if (!user || !achievementDef?.grantTitle) return null;
+  const gt = achievementDef.grantTitle;
+  user.activeCurseTitle = {
+    id: gt.id,
+    title: gt.title,
+    badge: gt.badge,
+    color: gt.color || '#ff8a80',
+    rarity: gt.rarity || achievementDef.rarity || 'epic',
+    isNegative: true,
+    sourceAchievementId: achievementDef.id,
+    sourceAchievementName: achievementDef.name,
+    appliedAt: now,
+    expiresAt: now + CURSE_TITLE_DURATION_MS
+  };
+  return getActiveCurseTitle(user, now);
+}
 
 export function createDefaultAchievementStats(baseUser = {}) {
   return {
@@ -664,20 +732,27 @@ export function ensureUserAchievementState(user, autoEval = true) {
   if (!user.equippedTitleId) {
     user.equippedTitleId = 'auto';
   }
+  // Auto-prune expired 7-day curse title
+  getActiveCurseTitle(user);
   return autoEval ? evaluateAndUnlockAchievements(user) : [];
 }
 
 /**
  * Evaluates all achievements against `user.achievementStats`, unlocking any newly satisfied ones.
+ * Whenever a negative achievement with a `grantTitle` unlocks, it FORCIBLY pins that negative title
+ * above the player's avatar frame for 1 week (replacing any previous negative curse title!).
  */
-export function evaluateAndUnlockAchievements(user) {
+export function evaluateAndUnlockAchievements(user, now = Date.now()) {
   const stats = user.achievementStats || createDefaultAchievementStats(user);
   if (!user.achievements || typeof user.achievements !== 'object') {
     user.achievements = {};
   }
 
+  // Expire any stale curse before evaluating new unlocks
+  getActiveCurseTitle(user, now);
+
   const newlyUnlocked = [];
-  const now = Date.now();
+  const newlyUnlockedNegativeTitleDefs = [];
 
   for (const def of ACHIEVEMENTS) {
     if (user.achievements[def.id]) continue;
@@ -687,16 +762,31 @@ export function evaluateAndUnlockAchievements(user) {
         unlockedAt: now,
         claimed: false
       };
+      const isNeg = Boolean(def.isNegative || def.category === 'curse');
+      if (isNeg && def.grantTitle) {
+        newlyUnlockedNegativeTitleDefs.push(def);
+      }
       newlyUnlocked.push({
         id: def.id,
         name: def.name,
         icon: def.icon,
         desc: def.desc,
         rarity: def.rarity,
+        isNegative: isNeg,
         rewardCoins: def.rewardCoins,
-        grantTitle: def.grantTitle || null
+        grantTitle: def.grantTitle ? { ...def.grantTitle, isNegative: isNeg } : null
       });
     }
+  }
+
+  // If one or more negative titles unlocked in this evaluation, forcibly apply the highest-rarity one for 7 days
+  // (immediately replacing any previous active negative curse title!).
+  if (newlyUnlockedNegativeTitleDefs.length > 0) {
+    newlyUnlockedNegativeTitleDefs.sort(
+      (a, b) => (RARITY_WEIGHT[a.rarity] || 1) - (RARITY_WEIGHT[b.rarity] || 1)
+    );
+    const chosen = newlyUnlockedNegativeTitleDefs[newlyUnlockedNegativeTitleDefs.length - 1];
+    applyForcedCurseTitle(user, chosen, now);
   }
 
   return newlyUnlocked;
