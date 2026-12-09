@@ -2256,6 +2256,7 @@ export class ShisanshuiScene extends Phaser.Scene {
     const rawSettle = settleFourPlayerRound(playersMap, 1000);
     const legacyMap = { bottom: 'hero', left: 'sanfang', top: 'ajie', right: 'laolin' };
     const scoresForModal = {};
+    const heroCoinsBeforeSurr = this.scores.hero;
     for (const pk of POS_KEYS) {
       const lid = legacyMap[pk];
       this.scores[lid] = Math.max(0, this.scores[lid] + rawSettle.results[pk].coinDelta);
@@ -2263,14 +2264,19 @@ export class ShisanshuiScene extends Phaser.Scene {
     }
 
     const heroRes = rawSettle.results.bottom;
+    const heroShotBySurr = (rawSettle.shootouts || []).filter((sh) => sh.target === 'bottom').length;
     const offlineUnlocked =
       window.__WEB_OVERLAY__?.recordOfflineRoundAchievements({
+        coinsBeforeRound: heroCoinsBeforeSurr,
         netWater: heroRes.netWater,
         isTopWinner: rawSettle.topWinner === 'bottom',
         shotOthers: heroRes.shotOthers || 0,
+        shotByOthers: heroShotBySurr,
         isHomerun: rawSettle.homerunWinner === 'bottom',
+        wasVictimOfHomerun: Boolean(rawSettle.homerunWinner && rawSettle.homerunWinner !== 'bottom'),
         isFoul: false,
         isSurrendered: true,
+        surrenderDoubledByHomerun: Boolean(rawSettle.surrenderDoubledByHomerun),
         usedSpecial: false
       }) || [];
 
@@ -2373,15 +2379,19 @@ export class ShisanshuiScene extends Phaser.Scene {
     }
 
     const heroRes = rawSettle.results.bottom;
+    const heroShotBy = (rawSettle.shootouts || []).filter((sh) => sh.target === 'bottom').length;
     const offlineUnlocked =
       window.__WEB_OVERLAY__?.recordOfflineRoundAchievements({
         coinsBeforeRound: heroCoinsBefore,
         netWater: heroRes.netWater,
         isTopWinner: rawSettle.topWinner === 'bottom',
         shotOthers: heroRes.shotOthers || 0,
+        shotByOthers: heroShotBy,
         isHomerun: rawSettle.homerunWinner === 'bottom',
+        wasVictimOfHomerun: Boolean(rawSettle.homerunWinner && rawSettle.homerunWinner !== 'bottom'),
         isFoul: Boolean(heroRes.evals?.isFoul),
         isSurrendered: false,
+        surrenderDoubledByHomerun: Boolean(rawSettle.surrenderDoubledByHomerun),
         usedSpecial: Boolean(heroRes.evals?.special),
         headCategory: heroRes.evals?.head?.category || 0,
         midCategory: heroRes.evals?.mid?.category || 0,

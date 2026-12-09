@@ -1349,15 +1349,19 @@ export class RoomManager {
       if (realAccountUserId) {
         const coinsBeforeRound = this.authStore.usersById.get(realAccountUserId)?.coins ?? seat.coins;
         const plan = playersMap[key];
+        const shotByOthers = (settlement.shootouts || []).filter((sh) => sh.target === key).length;
         const rec = this.authStore.recordRoundResult(realAccountUserId, {
           coinDelta: delta,
           coinsBeforeRound,
           netWater: res.netWater,
           isTopWinner,
           shotOthers: res.shotOthers || 0,
+          shotByOthers,
           isHomerun: settlement.homerunWinner === key,
+          wasVictimOfHomerun: Boolean(settlement.homerunWinner && settlement.homerunWinner !== key),
           isFoul: Boolean(res.evals?.isFoul),
           isSurrendered: Boolean(res.evals?.isSurrendered),
+          surrenderDoubledByHomerun: Boolean(settlement.surrenderDoubledByHomerun),
           usedSpecial: Boolean(res.evals?.special),
           headCategory: res.evals?.head?.category || 0,
           midCategory: res.evals?.mid?.category || 0,

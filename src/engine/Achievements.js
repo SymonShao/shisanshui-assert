@@ -2,8 +2,8 @@
  * Fuzhou Shisanshui Achievement & Prestige Title System (`src/engine/Achievements.js`)
  * Shared between the authoritative Node server (`AuthStore`, `RoomManager`) and browser UI (`WebOverlay`, `ShisanshuiScene`).
  * Features:
- *   - 34 achievements across 4 categories & 5 rarities (`common` / `rare` / `epic` / `legendary` / `mythic`).
- *   - 8 progression rank titles (`初出茅庐` -> `独孤求败·大满贯`) + 13 exclusive hardcore prestige titles that players can equip!
+ *   - 45 achievements across 5 categories (including 11 high-difficulty negative/curse achievements `☠️ 厄运奇谈`) & 5 rarities.
+ *   - 9 progression rank titles (`初出茅庐` -> `黑白通吃·终极大满贯`) + 20 exclusive hardcore prestige titles that players can equip!
  */
 import { HAND_CATEGORY } from './ShisanshuiEngine.js';
 
@@ -12,7 +12,8 @@ export const ACHIEVEMENT_CATEGORIES = [
   { id: 'career', label: '🏮 牌局历程' },
   { id: 'hands', label: '🀄 神级牌型' },
   { id: 'combat', label: '🔫 枪林弹雨' },
-  { id: 'fun', label: '💎 财富奇遇' }
+  { id: 'fun', label: '💎 财富奇遇' },
+  { id: 'curse', label: '☠️ 厄运奇谈' }
 ];
 
 export const RARITY_META = {
@@ -31,7 +32,8 @@ export const RANK_TITLES = [
   { id: 'rank_18', minUnlocked: 18, title: '闽江雀圣', badge: '🐉', color: '#df9eff', rarity: 'epic' },
   { id: 'rank_24', minUnlocked: 24, title: '十三水至尊', badge: '👑', color: '#ffd977', rarity: 'legendary' },
   { id: 'rank_30', minUnlocked: 30, title: '八闽牌神', badge: '✨', color: '#ffbe6b', rarity: 'legendary' },
-  { id: 'rank_34', minUnlocked: 34, title: '独孤求败·大满贯', badge: '🌌', color: '#ff8a80', rarity: 'mythic' }
+  { id: 'rank_34', minUnlocked: 34, title: '独孤求败·大满贯', badge: '🌌', color: '#ff8a80', rarity: 'mythic' },
+  { id: 'rank_45', minUnlocked: 45, title: '黑白通吃·终极圆满', badge: '☯️', color: '#ffe98c', rarity: 'mythic' }
 ];
 
 export const ACHIEVEMENTS = [
@@ -436,6 +438,149 @@ export const ACHIEVEMENTS = [
     statKey: 'maxCoins',
     target: 5000000,
     grantTitle: { id: 'title_rich_5m', title: '闽江首富', badge: '🏛️', color: '#ff8a80', rarity: 'mythic' }
+  },
+
+  // =========================================================================
+  // 5. Hardcore Negative / Curse Achievements (厄运奇谈 — 11 项高难负向成就)
+  // =========================================================================
+  {
+    id: 'lose_streak_5',
+    category: 'curse',
+    isNegative: true,
+    name: '五连黑脸',
+    desc: '连续 5 局净输水数小于 0，手气彻底跌入冰点',
+    icon: '🌑',
+    rarity: 'epic',
+    rewardCoins: 15000,
+    statKey: 'maxLoseStreak',
+    target: 5
+  },
+  {
+    id: 'foul_streak_3',
+    category: 'curse',
+    isNegative: true,
+    name: '三连相公',
+    desc: '连续 3 局触发「倒水/相公」，堪称人形自走炮靶',
+    icon: '🌊',
+    rarity: 'epic',
+    rewardCoins: 18000,
+    statKey: 'maxFoulStreak',
+    target: 3,
+    grantTitle: { id: 'title_foul_streak_3', title: '倒水宗师', badge: '💦', color: '#df9eff', rarity: 'epic' }
+  },
+  {
+    id: 'surrender_doubled_victim',
+    category: 'curse',
+    isNegative: true,
+    name: '投降反遭毒打',
+    desc: '抢先「投降」试图止损，却恰逢对手触发全垒打被翻倍扣 6 水/家！',
+    icon: '🏳️',
+    rarity: 'epic',
+    rewardCoins: 20000,
+    statKey: 'surrenderDoubledByHomerunCount',
+    target: 1,
+    grantTitle: { id: 'title_surrender_doubled', title: '止损大师', badge: '🏳️', color: '#df9eff', rarity: 'epic' }
+  },
+  {
+    id: 'bullet_sponge_30',
+    category: 'curse',
+    isNegative: true,
+    name: '人形靶子',
+    desc: '累计被牌友「打枪」30 次，浑身弹孔依旧屹立牌桌',
+    icon: '🎯',
+    rarity: 'epic',
+    rewardCoins: 22000,
+    statKey: 'timesShotByOthers',
+    target: 30
+  },
+  {
+    id: 'foul_master_15',
+    category: 'curse',
+    isNegative: true,
+    name: '相公专业户',
+    desc: '累计触发 15 次「倒水/相公」，以身喂枪普度众生',
+    icon: '🫠',
+    rarity: 'legendary',
+    rewardCoins: 35000,
+    statKey: 'foulCount',
+    target: 15
+  },
+  {
+    id: 'single_shot_by_4',
+    category: 'curse',
+    isNegative: true,
+    name: '万箭穿心',
+    desc: '在 5～8 人场单局同时被 4 家及以上对手「打枪」（群起而攻之！）',
+    icon: '🏹',
+    rarity: 'legendary',
+    rewardCoins: 38000,
+    statKey: 'maxTimesShotInOneRound',
+    target: 4,
+    grantTitle: { id: 'title_bullet_sponge', title: '人肉沙包', badge: '🎯', color: '#ffd977', rarity: 'legendary' }
+  },
+  {
+    id: 'lose_streak_8',
+    category: 'curse',
+    isNegative: true,
+    name: '八连非酋王',
+    desc: '连续 8 局净输水数小于 0，堪称闽江第一绝世非酋',
+    icon: '💀',
+    rarity: 'legendary',
+    rewardCoins: 40000,
+    statKey: 'maxLoseStreak',
+    target: 8,
+    grantTitle: { id: 'title_lose_streak_8', title: '绝世非酋', badge: '🌑', color: '#ffd977', rarity: 'legendary' }
+  },
+  {
+    id: 'victim_homerun_3',
+    category: 'curse',
+    isNegative: true,
+    name: '全垒打背景板',
+    desc: '累计 3 次成为对手达成「全垒打」通杀全场的受害背景板',
+    icon: '💣',
+    rarity: 'legendary',
+    rewardCoins: 42000,
+    statKey: 'victimOfHomerunCount',
+    target: 3
+  },
+  {
+    id: 'catastrophe_loss_40',
+    category: 'curse',
+    isNegative: true,
+    name: '倾家荡产局',
+    desc: '单局净输达到 40 水及以上，一夜回到解放前',
+    icon: '📉',
+    rarity: 'legendary',
+    rewardCoins: 45000,
+    statKey: 'worstSingleRoundLoss',
+    target: 40,
+    grantTitle: { id: 'title_charity_king', title: '慈善赌王', badge: '💸', color: '#ffd977', rarity: 'legendary' }
+  },
+  {
+    id: 'monster_hand_still_lost',
+    category: 'curse',
+    isNegative: true,
+    name: '天牌惨案',
+    desc: '非倒水牌局中摆出四条/同花顺/五同神牌，整局最终却依然净输水！',
+    icon: '😭',
+    rarity: 'mythic',
+    rewardCoins: 77000,
+    statKey: 'monsterHandLostCount',
+    target: 1,
+    grantTitle: { id: 'title_cursed_child', title: '天谴之子', badge: '😭', color: '#ff8a80', rarity: 'mythic' }
+  },
+  {
+    id: 'mythic_bankrupt_3',
+    category: 'curse',
+    isNegative: true,
+    name: '三起三落·破产战神',
+    desc: '累计 3 次在牌桌上将筹码彻底输光（归零转观战），屡败屡战的真勇士！',
+    icon: '🪦',
+    rarity: 'mythic',
+    rewardCoins: 88000,
+    statKey: 'bankruptCount',
+    target: 3,
+    grantTitle: { id: 'title_bankrupt_god', title: '破产战神', badge: '🪦', color: '#ff8a80', rarity: 'mythic' }
   }
 ];
 
@@ -471,7 +616,19 @@ export function createDefaultAchievementStats(baseUser = {}) {
     surrenderCount: 0,
     foulCount: 0,
     comebackWinCount: 0,
-    maxCoins: Number(baseUser.coins || 200000)
+    maxCoins: Number(baseUser.coins || 200000),
+    // Hardcore negative / curse stats
+    currentLoseStreak: 0,
+    maxLoseStreak: 0,
+    currentFoulStreak: 0,
+    maxFoulStreak: 0,
+    timesShotByOthers: 0,
+    maxTimesShotInOneRound: 0,
+    victimOfHomerunCount: 0,
+    surrenderDoubledByHomerunCount: 0,
+    worstSingleRoundLoss: 0,
+    bankruptCount: 0,
+    monsterHandLostCount: 0
   };
 }
 
@@ -572,11 +729,26 @@ export function applyRoundMetricsToStats(user, metrics = {}) {
     st.currentWinStreak = 0;
   }
 
+  if (netWater < 0) {
+    st.currentLoseStreak = (st.currentLoseStreak || 0) + 1;
+    st.maxLoseStreak = Math.max(st.maxLoseStreak || 0, st.currentLoseStreak);
+    st.worstSingleRoundLoss = Math.max(st.worstSingleRoundLoss || 0, Math.abs(netWater));
+  } else {
+    st.currentLoseStreak = 0;
+  }
+
   if (!metrics.isFoul && !metrics.isSurrendered) {
     st.currentCleanStreak = (st.currentCleanStreak || 0) + 1;
     st.maxCleanStreak = Math.max(st.maxCleanStreak || 0, st.currentCleanStreak);
   } else {
     st.currentCleanStreak = 0;
+  }
+
+  if (metrics.isFoul) {
+    st.currentFoulStreak = (st.currentFoulStreak || 0) + 1;
+    st.maxFoulStreak = Math.max(st.maxFoulStreak || 0, st.currentFoulStreak);
+  } else {
+    st.currentFoulStreak = 0;
   }
 
   if (netWater > (st.bestSingleRoundWater || 0)) {
@@ -586,17 +758,36 @@ export function applyRoundMetricsToStats(user, metrics = {}) {
   if (metrics.shotOthers > 0) {
     st.totalShootouts = (st.totalShootouts || 0) + Number(metrics.shotOthers);
   }
+  const shotByOthers = Math.max(0, Number(metrics.shotByOthers || 0));
+  if (shotByOthers > 0) {
+    st.timesShotByOthers = (st.timesShotByOthers || 0) + shotByOthers;
+    st.maxTimesShotInOneRound = Math.max(st.maxTimesShotInOneRound || 0, shotByOthers);
+  }
   if (metrics.isHomerun) {
     st.homerunCount = (st.homerunCount || 0) + 1;
   }
+  if (metrics.wasVictimOfHomerun) {
+    st.victimOfHomerunCount = (st.victimOfHomerunCount || 0) + 1;
+  }
   if (metrics.isSurrendered) {
     st.surrenderCount = (st.surrenderCount || 0) + 1;
+    if (metrics.surrenderDoubledByHomerun) {
+      st.surrenderDoubledByHomerunCount = (st.surrenderDoubledByHomerunCount || 0) + 1;
+    }
   }
   if (metrics.isFoul) {
     st.foulCount = (st.foulCount || 0) + 1;
   }
   if (metrics.usedSpecial) {
     st.baodaoCount = (st.baodaoCount || 0) + 1;
+  }
+
+  // Bankrupt tragedy: entered the round with > 0 coins and finished with 0 coins!
+  const wentBankrupt =
+    Boolean(metrics.wentBankrupt) ||
+    (typeof metrics.coinsBeforeRound === 'number' && metrics.coinsBeforeRound > 0 && Number(user.coins || 0) <= 0);
+  if (wentBankrupt) {
+    st.bankruptCount = (st.bankruptCount || 0) + 1;
   }
 
   // Comeback win: started the round below 30,000 coins and won #1 top spot!
@@ -646,6 +837,11 @@ export function applyRoundMetricsToStats(user, metrics = {}) {
       isFiveAcesCards(metrics.tailCards, tCat)
     ) {
       st.fiveAcesCount = (st.fiveAcesCount || 0) + 1;
+    }
+
+    // Tragic irony: played a valid monster hand (Quads / Straight Flush / Five-of-a-Kind) and STILL finished netWater < 0!
+    if (netWater < 0 && (mCat >= HAND_CATEGORY.QUADS || tCat >= HAND_CATEGORY.QUADS)) {
+      st.monsterHandLostCount = (st.monsterHandLostCount || 0) + 1;
     }
   }
 

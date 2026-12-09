@@ -801,7 +801,9 @@ export class WebOverlay {
         const cardsHtml = filtered
           .map((it) => {
             const rarity = RARITY_META[it.rarity] || RARITY_META.common;
-            const cardStateCls = `${it.unlocked ? (it.claimed ? 'claimed' : 'unclaimed') : 'locked'} rarity-${it.rarity}`;
+            const cardStateCls = `${it.unlocked ? (it.claimed ? 'claimed' : 'unclaimed') : 'locked'} rarity-${it.rarity}${
+              it.isNegative || it.category === 'curse' ? ' is-curse' : ''
+            }`;
             const grantHtml = it.grantTitle
               ? `<div class="ach-grant-title-line" style="color:${it.grantTitle.color};border-color:${rarity.border};">🎖️ 限定称号：${it.grantTitle.badge} ${it.grantTitle.title}</div>`
               : '';
