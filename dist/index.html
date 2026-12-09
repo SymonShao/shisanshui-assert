@@ -26,8 +26,8 @@
       color: var(--text-cream);
       user-select: none;
     }
-    input, select, button { font-family: inherit; }
-    input { user-select: text; }
+    input, select, button, textarea { font-family: inherit; }
+    input, textarea { user-select: text; }
 
     /* =========================================================================
        ROTATABLE TABLE STAGE (Auto-fits Desktop, Mobile Landscape & Mobile Portrait!)
@@ -259,11 +259,54 @@
       padding: 12px 20px;
       background: linear-gradient(90deg, rgba(58, 33, 19, 0.92), rgba(26, 15, 10, 0.92));
       border-bottom: 1px solid rgba(212, 166, 80, 0.38);
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
+    .lobby-topbar .gf-btn { padding: 7px 13px; font-size: 13.5px; }
     .lobby-user-card { display: flex; align-items: center; gap: 10px; }
     .lobby-user-card img { width: 48px; height: 48px; border-radius: 50%; cursor: pointer; }
+    .avatar-curse-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .avatar-curse-wrap.has-curse img {
+      box-shadow: 0 0 0 2px #ff6e84, 0 0 14px rgba(214, 58, 122, 0.72);
+    }
+    .avatar-curse-tag {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.3;
+      white-space: nowrap;
+      color: #ffe3eb;
+      background: linear-gradient(90deg, rgba(84, 16, 56, 0.96), rgba(154, 24, 48, 0.96));
+      border: 1px solid #ff8aa2;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 10px rgba(236, 72, 120, 0.55);
+      z-index: 6;
+      pointer-events: none;
+    }
+    .avatar-curse-tag.visible { display: inline-flex; }
+    .curse-active-banner {
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, rgba(94, 18, 52, 0.52), rgba(28, 12, 26, 0.92));
+      border: 1.5px solid rgba(255, 124, 152, 0.72);
+      color: #ffe2ea;
+      font-size: 13px;
+      line-height: 1.5;
+    }
     .lobby-user-meta h3 {
       font-size: 17px;
       color: var(--gold-bright);
@@ -518,6 +561,478 @@
       font-weight: 700;
     }
     .gf-btn.danger { background: rgba(145, 30, 28, 0.85); border-color: #f29d94; color: #ffe6e3; }
+    .gf-btn.ranked {
+      background: linear-gradient(180deg, #e04632 0%, #9b1c18 100%);
+      border-color: #ffd97d;
+      color: #fff3cc;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(224, 70, 50, 0.42);
+    }
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: rgba(180, 112, 66, 0.22);
+      border: 1px solid rgba(212, 149, 106, 0.65);
+      color: #e0a57a;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .rank-pill:hover { transform: translateY(-1px); filter: brightness(1.12); }
+    .room-card.ranked {
+      border-color: rgba(255, 134, 96, 0.72);
+      background: linear-gradient(145deg, rgba(84, 24, 18, 0.56), rgba(24, 13, 10, 0.92));
+      box-shadow: 0 0 18px rgba(214, 62, 42, 0.22);
+    }
+    .room-ranked-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #c92d22, #e58328);
+      color: #fff6d6;
+      border: 1px solid #ffe08a;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .rank-hero-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(96, 26, 20, 0.58), rgba(28, 16, 11, 0.92));
+      border: 1.5px solid rgba(255, 206, 106, 0.65);
+      margin-bottom: 12px;
+    }
+    .rank-emblem-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      flex-shrink: 0;
+      background: rgba(16, 9, 6, 0.86);
+      border: 2px solid #ffd966;
+      box-shadow: 0 0 20px rgba(255, 208, 102, 0.35);
+    }
+    .rank-prog-bar {
+      width: 100%;
+      max-width: 340px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .rank-prog-bar > div {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e04a32, #ffd966);
+    }
+    .rank-rules-box {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(214, 58, 40, 0.14);
+      border: 1px solid rgba(255, 146, 118, 0.48);
+      font-size: 13px;
+      line-height: 1.58;
+      color: #ffe8d6;
+      margin-bottom: 12px;
+    }
+    .rank-cta-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .rank-tier-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .rank-tier-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 166, 80, 0.3);
+      background: rgba(255, 224, 160, 0.04);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .rank-tier-card.current {
+      border-color: #ffd966;
+      background: linear-gradient(135deg, rgba(112, 34, 22, 0.52), rgba(32, 18, 11, 0.9));
+      box-shadow: 0 0 14px rgba(255, 212, 102, 0.25);
+    }
+    .rank-lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .rank-lb-table th, .rank-lb-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid rgba(212, 166, 80, 0.2);
+      text-align: left;
+    }
+    .rank-lb-table th { color: var(--gold-bright); background: rgba(255, 215, 130, 0.07); }
+    .rank-lb-table tr.is-me { background: rgba(255, 206, 102, 0.12); }
+    .rank-delta-pos {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(40, 152, 92, 0.28);
+      border: 1px solid rgba(126, 242, 157, 0.65);
+      color: #9bf7b6;
+      margin-left: 5px;
+    }
+    .rank-delta-neg {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(168, 36, 32, 0.32);
+      border: 1px solid rgba(255, 146, 136, 0.65);
+      color: #ffb0a8;
+      margin-left: 5px;
+    }
+
+    /* =========================================================================
+       RANK PROMOTION & DEMOTION SPECIAL CEREMONY OVERLAY
+       ========================================================================= */
+    #rank-promo-overlay {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 100vw;
+      height: 100dvh;
+      transform: translate(-50%, -50%);
+      transform-origin: center center;
+      z-index: 165;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 16px;
+      box-sizing: border-box;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+    #rank-promo-overlay.open {
+      display: flex;
+      opacity: 1;
+    }
+    #rank-promo-overlay.mode-promote {
+      background: radial-gradient(circle at 50% 46%, rgba(122, 42, 16, 0.88) 0%, rgba(18, 9, 5, 0.94) 68%, rgba(8, 4, 3, 0.97) 100%);
+      backdrop-filter: blur(8px);
+    }
+    #rank-promo-overlay.mode-demote {
+      background: radial-gradient(circle at 50% 46%, rgba(36, 46, 68, 0.88) 0%, rgba(12, 15, 22, 0.95) 68%, rgba(6, 8, 12, 0.98) 100%);
+      backdrop-filter: blur(8px);
+    }
+    .rank-ceremony-stage {
+      position: relative;
+      width: min(520px, 92%);
+      padding: 26px 24px 22px;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      overflow: visible;
+      box-sizing: border-box;
+    }
+    #rank-promo-overlay.mode-promote .rank-ceremony-stage {
+      background: linear-gradient(180deg, rgba(66, 26, 14, 0.92) 0%, rgba(22, 11, 7, 0.96) 100%);
+      border: 2px solid #ffd966;
+      box-shadow: 0 0 60px rgba(255, 198, 72, 0.38), 0 24px 70px rgba(0, 0, 0, 0.9);
+    }
+    #rank-promo-overlay.mode-promote.is-major .rank-ceremony-stage {
+      border-color: #fff0a8;
+      box-shadow: 0 0 85px rgba(255, 174, 52, 0.56), 0 0 28px rgba(230, 56, 42, 0.48), 0 24px 80px rgba(0, 0, 0, 0.92);
+    }
+    #rank-promo-overlay.mode-demote .rank-ceremony-stage {
+      background: linear-gradient(180deg, rgba(28, 34, 48, 0.94) 0%, rgba(13, 16, 24, 0.97) 100%);
+      border: 2px solid rgba(146, 170, 206, 0.62);
+      box-shadow: 0 0 46px rgba(90, 122, 168, 0.28), 0 24px 70px rgba(0, 0, 0, 0.92);
+    }
+    .rank-sunburst {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      width: 560px;
+      height: 560px;
+      margin-left: -280px;
+      margin-top: -280px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+    #rank-promo-overlay.mode-promote.stage-after .rank-sunburst {
+      opacity: 0.72;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 220, 118, 0.24) 0deg 10deg,
+        rgba(255, 220, 118, 0) 10deg 24deg
+      );
+      mask-image: radial-gradient(circle, rgba(0,0,0,1) 12%, rgba(0,0,0,0) 68%);
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 12%, rgba(0,0,0,0) 68%);
+      animation: rankSpinSlow 16s linear infinite;
+    }
+    #rank-promo-overlay.mode-demote.stage-after .rank-sunburst {
+      opacity: 0.55;
+      background: radial-gradient(circle, rgba(114, 142, 188, 0.22) 0%, rgba(180, 62, 62, 0.1) 42%, rgba(0, 0, 0, 0) 70%);
+    }
+    .rank-ceremony-ribbon {
+      position: relative;
+      z-index: 2;
+      padding: 4px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      margin-bottom: 14px;
+    }
+    #rank-promo-overlay.mode-promote .rank-ceremony-ribbon {
+      background: linear-gradient(90deg, #b8251e, #e59326, #b8251e);
+      color: #fff8db;
+      border: 1px solid #ffe799;
+      box-shadow: 0 0 18px rgba(255, 200, 82, 0.45);
+    }
+    #rank-promo-overlay.mode-demote .rank-ceremony-ribbon {
+      background: linear-gradient(90deg, #2d384c, #4b5b78, #2d384c);
+      color: #dce7f7;
+      border: 1px solid rgba(176, 198, 228, 0.58);
+    }
+    .rank-emblem-stage {
+      position: relative;
+      width: 138px;
+      height: 138px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0 12px;
+      z-index: 2;
+    }
+    .rank-halo-outer, .rank-halo-inner {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    #rank-promo-overlay.mode-promote .rank-halo-outer {
+      border: 2px dashed rgba(255, 222, 122, 0.72);
+      animation: rankSpinSlow 9s linear infinite;
+    }
+    #rank-promo-overlay.mode-promote .rank-halo-inner {
+      inset: 9px;
+      border: 2px solid var(--tier-color, #ffd966);
+      box-shadow: 0 0 26px var(--tier-color, #ffd966), inset 0 0 18px rgba(255, 222, 128, 0.35);
+      animation: rankPulseGlow 1.8s ease-in-out infinite;
+    }
+    #rank-promo-overlay.mode-demote .rank-halo-outer {
+      border: 2px dashed rgba(146, 168, 202, 0.45);
+    }
+    #rank-promo-overlay.mode-demote .rank-halo-inner {
+      inset: 9px;
+      border: 2px solid rgba(255, 118, 110, 0.58);
+      box-shadow: 0 0 20px rgba(120, 146, 186, 0.32);
+    }
+    .rank-emblem-core {
+      position: relative;
+      z-index: 3;
+      width: 102px;
+      height: 102px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 56px;
+      background: radial-gradient(circle at 35% 30%, rgba(72, 42, 22, 0.95), rgba(16, 9, 6, 0.96));
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+    }
+    #rank-promo-overlay.mode-demote .rank-emblem-core {
+      background: radial-gradient(circle at 35% 30%, rgba(44, 54, 74, 0.95), rgba(14, 18, 26, 0.96));
+    }
+    #rank-promo-overlay.mode-promote.stage-before .rank-emblem-core {
+      animation: rankPromoCharge 0.68s ease-in forwards;
+    }
+    #rank-promo-overlay.mode-promote.stage-after .rank-emblem-core {
+      animation: rankPromoSlam 0.56s cubic-bezier(0.2, 1.32, 0.35, 1) forwards;
+    }
+    #rank-promo-overlay.mode-demote.stage-before .rank-emblem-core {
+      animation: rankDemoShake 0.68s ease-in-out forwards;
+    }
+    #rank-promo-overlay.mode-demote.stage-after .rank-emblem-core {
+      animation: rankDemoDrop 0.54s cubic-bezier(0.22, 0.88, 0.32, 1) forwards;
+    }
+    .rank-shockwave {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 110px;
+      height: 110px;
+      margin-left: -55px;
+      margin-top: -55px;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 1;
+    }
+    #rank-promo-overlay.mode-promote.stage-after .rank-shockwave {
+      border: 4px solid #ffe48a;
+      box-shadow: 0 0 30px #ffd966, inset 0 0 24px #ff9b42;
+      animation: rankShockwaveExpand 0.78s ease-out forwards;
+    }
+    #rank-promo-overlay.mode-demote.stage-after .rank-shockwave {
+      border: 3px solid rgba(255, 118, 110, 0.85);
+      box-shadow: 0 0 22px rgba(255, 92, 92, 0.5);
+      animation: rankDemoCrackRing 0.72s ease-out forwards;
+    }
+    .rank-particles-layer {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .rank-particle {
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-radius: 999px;
+      opacity: 0;
+    }
+    .rank-particle.promote {
+      width: var(--psize, 8px);
+      height: var(--psize, 8px);
+      background: var(--pcolor, #ffe48a);
+      box-shadow: 0 0 10px var(--pcolor, #ffd966);
+      animation: rankBurstOut 1.05s cubic-bezier(0.16, 0.84, 0.34, 1) var(--pdelay, 0s) forwards;
+    }
+    .rank-particle.demote {
+      width: var(--psize, 7px);
+      height: calc(var(--psize, 7px) * 1.45);
+      border-radius: 2px;
+      background: var(--pcolor, #9fb4d4);
+      box-shadow: 0 0 6px rgba(136, 168, 214, 0.55);
+      animation: rankShardFall 1.15s cubic-bezier(0.32, 0.08, 0.65, 0.92) var(--pdelay, 0s) forwards;
+    }
+    .rank-ceremony-title {
+      position: relative;
+      z-index: 2;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--tier-color, #ffe699);
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8), 0 0 18px rgba(255, 212, 102, 0.35);
+      margin-bottom: 8px;
+    }
+    #rank-promo-overlay.mode-demote .rank-ceremony-title {
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.85), 0 0 14px rgba(126, 152, 196, 0.3);
+    }
+    .rank-transition-pill {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 15px;
+      border-radius: 999px;
+      background: rgba(12, 8, 6, 0.72);
+      border: 1px solid rgba(255, 224, 150, 0.38);
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    #rank-promo-overlay.mode-demote .rank-transition-pill {
+      border-color: rgba(146, 170, 206, 0.38);
+    }
+    .rank-ceremony-rp {
+      position: relative;
+      z-index: 2;
+      font-size: 14px;
+      color: #f3e4c8;
+      margin-bottom: 6px;
+    }
+    .rank-ceremony-sub {
+      position: relative;
+      z-index: 2;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      margin-bottom: 14px;
+    }
+    @keyframes rankSpinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes rankPulseGlow {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes rankPromoCharge {
+      0% { transform: scale(0.85); filter: brightness(0.95); }
+      45% { transform: scale(1.08); filter: brightness(1.3); }
+      70% { transform: scale(0.92); filter: brightness(1.6); }
+      100% { transform: scale(1.25); opacity: 0.15; filter: brightness(2.4); }
+    }
+    @keyframes rankPromoSlam {
+      0% { transform: scale(2.1); opacity: 0; filter: brightness(2.2); }
+      55% { transform: scale(0.9); opacity: 1; filter: brightness(1.25); }
+      78% { transform: scale(1.06); opacity: 1; filter: brightness(1.05); }
+      100% { transform: scale(1); opacity: 1; filter: brightness(1); }
+    }
+    @keyframes rankShockwaveExpand {
+      0% { transform: scale(0.35); opacity: 1; }
+      100% { transform: scale(3.1); opacity: 0; }
+    }
+    @keyframes rankBurstOut {
+      0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; }
+      75% { opacity: 0.95; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(var(--rot)); opacity: 0; }
+    }
+    @keyframes rankDemoShake {
+      0% { transform: translateX(0) scale(1); filter: saturate(1); }
+      15% { transform: translateX(-8px) rotate(-4deg); }
+      30% { transform: translateX(8px) rotate(4deg); filter: saturate(0.75) brightness(1.15); }
+      45% { transform: translateX(-7px) rotate(-3deg); }
+      60% { transform: translateX(6px) rotate(3deg); filter: saturate(0.5); }
+      80% { transform: translateY(10px) scale(0.9); opacity: 0.55; }
+      100% { transform: translateY(28px) scale(0.68); opacity: 0; filter: grayscale(0.9); }
+    }
+    @keyframes rankDemoDrop {
+      0% { transform: translateY(-34px) scale(1.18); opacity: 0; filter: grayscale(0.5); }
+      68% { transform: translateY(4px) scale(0.96); opacity: 1; filter: grayscale(0.12); }
+      100% { transform: translateY(0) scale(1); opacity: 1; filter: grayscale(0); }
+    }
+    @keyframes rankDemoCrackRing {
+      0% { transform: scale(1.35); opacity: 0.95; }
+      100% { transform: scale(0.55); opacity: 0; }
+    }
+    @keyframes rankShardFall {
+      0% { transform: translate(var(--sx), var(--sy)) rotate(0deg) scale(1); opacity: 0.95; }
+      100% { transform: translate(calc(var(--sx) + var(--dx)), calc(var(--sy) + var(--dy))) rotate(var(--rot)) scale(0.45); opacity: 0; }
+    }
 
     .settle-table { width: 100%; min-width: 560px; border-collapse: collapse; margin-top: 6px; }
     .settle-table th, .settle-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(212, 166, 80, 0.2); }
@@ -636,6 +1151,14 @@
       background: linear-gradient(135deg, rgba(118, 22, 18, 0.36), rgba(30, 12, 10, 0.85));
       box-shadow: 0 0 18px rgba(255, 102, 82, 0.22);
     }
+    .ach-card.is-curse {
+      background: linear-gradient(135deg, rgba(46, 22, 58, 0.44), rgba(16, 12, 24, 0.88));
+      border-color: rgba(186, 120, 232, 0.36);
+    }
+    .ach-card.is-curse.rarity-mythic {
+      background: linear-gradient(135deg, rgba(92, 18, 42, 0.48), rgba(20, 10, 22, 0.9));
+      box-shadow: 0 0 18px rgba(232, 74, 118, 0.28);
+    }
     .ach-card.locked { opacity: 0.76; }
     .ach-grant-title-line {
       font-size: 11px;
@@ -738,6 +1261,118 @@
     }
 
     /* =========================================================================
+       FEEDBACK MODAL & ENTRY BUTTON STYLES
+       ========================================================================= */
+    .auth-feedback-link {
+      margin-top: 6px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 999px;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+    .auth-feedback-link:hover {
+      color: var(--gold-bright);
+      background: rgba(247, 215, 136, 0.1);
+    }
+    .fb-cat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 11px;
+    }
+    .fb-cat-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 166, 80, 0.42);
+      background: rgba(28, 16, 10, 0.88);
+      color: var(--text-cream);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .fb-cat-pill.active {
+      background: linear-gradient(180deg, #ffe08a 0%, #e59b2d 100%);
+      color: #421e03;
+      border-color: #fff0be;
+      font-weight: 700;
+    }
+    .fb-textarea {
+      width: 100%;
+      min-height: 112px;
+      resize: vertical;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 166, 80, 0.45);
+      background: rgba(12, 7, 5, 0.9);
+      color: var(--text-cream);
+      font-size: 16px;
+      line-height: 1.5;
+      outline: none;
+    }
+    .fb-textarea:focus {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(247, 215, 136, 0.2);
+    }
+    .fb-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    .fb-msg {
+      margin-top: 8px;
+      font-size: 13px;
+      min-height: 18px;
+    }
+    .fb-msg.err { color: #ff8b80; }
+    .fb-msg.ok { color: #90f2ae; }
+    .fb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .fb-item {
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 166, 80, 0.28);
+      background: rgba(255, 224, 160, 0.045);
+    }
+    .fb-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .fb-item-content {
+      font-size: 13.5px;
+      color: var(--text-cream);
+      line-height: 1.52;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .fb-empty {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+
+    /* =========================================================================
        MOBILE PORTRAIT & LANDSCAPE RESPONSIVE ADAPTATIONS
        ========================================================================= */
     @media (max-width: 860px) {
@@ -808,9 +1443,20 @@
       .gallery-tab { padding: 4px 10px; font-size: 12px; }
       #achievement-toast-stack { padding: 8px 10px 0; gap: 6px; }
       .ach-toast-item { width: min(420px, 88%); padding: 8px 12px; gap: 9px; border-radius: 12px; }
+      .fb-textarea { min-height: 82px; padding: 8px 10px; }
+      .fb-cat-pill { padding: 4px 10px; font-size: 12px; }
+      .fb-list { max-height: 210px; }
+      .rank-ceremony-stage { width: min(460px, 90%); padding: 14px 18px 12px; border-radius: 18px; }
+      .rank-ceremony-ribbon { font-size: 11.5px; padding: 3px 12px; margin-bottom: 6px; }
+      .rank-emblem-stage { width: 92px; height: 92px; margin: 2px 0 6px; }
+      .rank-emblem-core { width: 70px; height: 70px; font-size: 38px; }
+      .rank-ceremony-title { font-size: 22px; margin-bottom: 4px; }
+      .rank-transition-pill { font-size: 12px; padding: 3px 11px; margin-bottom: 6px; }
+      .rank-ceremony-rp { font-size: 12.5px; margin-bottom: 3px; }
+      .rank-ceremony-sub { font-size: 11.5px; margin: 4px 0 8px; }
     }
   </style>
-  <script type="module" crossorigin src="./assets/index-Ec7h57dz.js"></script>
+  <script type="module" crossorigin src="./assets/index-DeNCtpUt.js"></script>
 </head>
 <body>
   <!-- Rotatable 16:9 Table Stage -->
@@ -927,6 +1573,9 @@
             <button id="auth-guest-btn" class="gf-sub-cta" type="button">⚡ 一键茶客登录</button>
             <button id="auth-offline-btn" class="gf-sub-cta" type="button">🃏 单机练习速玩</button>
           </div>
+          <div style="text-align:center;">
+            <button id="auth-feedback-btn" class="auth-feedback-link" type="button">📮 遇到问题或有好建议？点此提交意见反馈</button>
+          </div>
         </div>
       </form>
     </div>
@@ -937,10 +1586,14 @@
     <div class="lobby-shell">
       <header class="lobby-topbar">
         <div class="lobby-user-card">
-          <img id="lobby-user-avatar" src="assets/avatars/avatar_hero.webp" alt="头像" title="点击修改昵称或切换形象" />
+          <div id="lobby-avatar-wrap" class="avatar-curse-wrap">
+            <span id="lobby-avatar-curse" class="avatar-curse-tag"></span>
+            <img id="lobby-user-avatar" src="assets/avatars/avatar_hero.webp" alt="头像" title="点击修改昵称或切换形象" />
+          </div>
           <div class="lobby-user-meta">
             <h3>
               <span id="lobby-user-nickname">茶客</span>
+              <span id="lobby-user-rank" class="rank-pill" title="点击打开排位赛殿堂">🥉 青铜 III · 1000</span>
               <span id="lobby-user-title" class="ach-title-pill">🍵 初出茅庐</span>
               <span id="lobby-ws-pill" class="ws-pill">● 实时在线</span>
             </h3>
@@ -949,12 +1602,14 @@
         </div>
 
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="lobby-ranked-btn" class="gf-btn ranked">⚔️ 排位赛</button>
           <button id="lobby-quick-match-btn" class="gf-btn primary">⚡ 快速匹配</button>
           <button id="lobby-create-modal-btn" class="gf-btn primary">➕ 创建房间</button>
           <span class="ach-btn-wrap">
             <button id="lobby-achievements-btn" class="gf-btn">🏆 成就</button>
             <span id="lobby-ach-badge" class="ach-badge-dot">0</span>
           </span>
+          <button id="lobby-feedback-btn" class="gf-btn">📮 反馈</button>
           <button id="lobby-gallery-btn" class="gf-btn">🎨 素材库</button>
           <button id="lobby-rules-btn" class="gf-btn">📜 规则</button>
           <button id="lobby-logout-btn" class="gf-btn danger">退出</button>
@@ -1006,6 +1661,9 @@
       <div id="gf-modal-footer" class="gf-modal-footer"></div>
     </div>
   </div>
+
+  <!-- Rank Promotion / Demotion Ceremony Overlay -->
+  <div id="rank-promo-overlay" role="dialog" aria-live="assertive"></div>
 
 </body>
 </html>
